@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>帰宅連絡 | DAILY REPORT</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Zen Kaku Gothic New -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Custom Styles & Theme Variables -->
+    <style>
+        :root {
+            /* Default Theme Colors (Popeye Navy) */
+            --theme-primary: #192841;
+            --theme-on-primary: #FFFFFF;
+            --theme-accent-text: #192841;
+            
+            /* Base App Colors */
+            --app-outer-bg: #E8E8E3;
+            --app-surface: #FCFCFA;
+            --app-bg: #F4F4F0;
+            --app-card: #FFFFFF;
+            --app-sub-card: #F4F4F0;
+            --app-text: #192841;
+            --app-text-muted: #6B7280;
+            --app-border: #E5E7EB;
+        }
+
+        /* Dark Theme (applied for specific colors like McLaren Papaya) */
+        body.dark-surface {
+            --app-outer-bg: #000000;
+            --app-surface: #0D0D0F;
+            --app-bg: #050506;
+            --app-card: #16161A;
+            --app-sub-card: #222228;
+            --app-text: #FFFFFF;
+            --app-text-muted: #A1A1AA;
+            --app-border: #2E2E36;
+        }
+
+        body {
+            font-family: 'Zen Kaku Gothic New', sans-serif;
+            background-color: var(--app-outer-bg);
+            color: var(--app-text);
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Dark Theme Overrides for Tailwind classes */
+        body.dark-surface .app-shell,
+        body.dark-surface #settings-sidebar,
+        body.dark-surface #sync-sheet,
+        body.dark-surface #design-sheet,
+        body.dark-surface .modal-surface { background-color: var(--app-surface) !important; color: var(--app-text) !important; }
+        body.dark-surface .app-view-bg { background-color: var(--app-bg) !important; }
+        body.dark-surface .bg-white { background-color: var(--app-card) !important; color: var(--app-text) !important; }
+        body.dark-surface .bg-\[\#F4F4F0\] { background-color: var(--app-sub-card) !important; color: var(--app-text) !important; }
+        body.dark-surface .text-\[\#192841\], body.dark-surface .text-gray-800, body.dark-surface .text-gray-700, body.dark-surface .text-gray-600 { color: var(--app-text) !important; }
+        body.dark-surface .text-gray-500, body.dark-surface .text-gray-400 { color: var(--app-text-muted) !important; }
+        body.dark-surface .border-gray-200, body.dark-surface .border-gray-300, body.dark-surface .border-gray-100 { border-color: var(--app-border) !important; }
+        body.dark-surface .bg-gray-100 { background-color: #27272F !important; }
+        body.dark-surface input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(1); }
+
+        /* Dynamic Theme Utilities */
+        .theme-bg { background-color: var(--theme-primary) !important; color: var(--theme-on-primary) !important; }
+        .theme-text { color: var(--theme-accent-text) !important; }
+        .theme-border { border-color: var(--theme-primary) !important; }
+        .theme-hover-bg:hover { background-color: var(--theme-primary) !important; color: var(--theme-on-primary) !important; }
+        .theme-focus-border:focus { border-color: var(--theme-primary) !important; }
+
+        /* General Utilities */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        input[type="time"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.7; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center sm:p-4">
+
+    <!-- ========================================== -->
+    <!-- MAIN APP CONTAINER -->
+    <!-- ========================================== -->
+    <main class="app-shell w-full max-w-md h-[100dvh] sm:h-[840px] bg-[#FCFCFA] sm:rounded-3xl sm:border-2 theme-border shadow-xl flex flex-col overflow-hidden relative transition-colors duration-300">
+
+        <!-- ========================================== -->
+        <!-- MODALS & OVERLAYS -->
+        <!-- ========================================== -->
+
+        <!-- 1. User Selection Modal (Shown on Startup) -->
+        <div id="user-select-modal" class="fixed inset-0 bg-[#192841]/95 z-50 flex items-center justify-center p-5">
+            <div class="modal-surface bg-[#FCFCFA] w-full max-w-sm rounded-3xl border-2 theme-border p-6 shadow-2xl space-y-5">
+                <div class="text-center border-b border-gray-200 pb-4">
+                    <h2 class="text-lg font-black tracking-[0.2em] text-[#192841]">SELECT MEMBER</h2>
+                </div>
+                
+                <div id="member-buttons-list" class="grid grid-cols-2 gap-3">
+                    <!-- Dynamic Member Buttons -->
+                </div>
+
+                <div class="pt-1">
+                    <button type="button" id="btn-show-add-member" onclick="App.toggleAddMemberForm(true)"
+                            class="w-full py-3.5 rounded-xl border-2 border-dashed border-gray-300 text-gray-500 hover:border-[#192841] hover:text-[#192841] font-bold text-xs tracking-widest transition-all">
+                        （新しく追加）
+                    </button>
+                    <div id="add-member-form" class="hidden space-y-2.5 bg-[#F4F4F0] p-3.5 rounded-xl border border-gray-200">
+                        <label for="new-member-name" class="block text-[10px] font-bold text-gray-500 tracking-widest">NEW MEMBER NAME</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="new-member-name" maxlength="10" placeholder="名前を入力"
+                                   class="flex-1 px-3 py-2 text-sm font-bold text-[#192841] bg-white border-2 border-gray-200 rounded-lg focus:outline-none theme-focus-border">
+                            <button type="button" onclick="App.confirmAddMember()"
+                                    class="px-4 py-2 theme-bg text-xs font-bold tracking-widest rounded-lg active:scale-95 transition-all">
+                                追加
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Toast Notification -->
+        <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 theme-bg text-xs font-bold tracking-widest px-5 py-3 rounded-full shadow-lg z-[80] pointer-events-none transition-all duration-300 opacity-0 -translate-y-5">
+            MESSAGE
+        </div>
+
+        <!-- ========================================== -->
+        <!-- HEADER -->
+        <!-- ========================================== -->
+        <header class="theme-bg py-5 px-5 text-center shrink-0 z-10 flex flex-col items-center justify-center relative transition-colors duration-300">
+            <button type="button" onclick="App.openSidebar()" aria-label="設定を開く"
+                    class="absolute top-1/2 -translate-y-1/2 left-4 p-2.5 rounded-full hover:opacity-80 active:scale-95 transition-all"
+                    style="background-color: rgba(128,128,128,0.18);">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </button>
+            <div id="header-clock-time" class="text-3xl font-black tracking-widest leading-none mb-1.5">--:--</div>
+            <div id="header-clock-date" class="text-[10px] font-bold tracking-[0.2em] opacity-70">----/--/-- ---</div>
+        </header>
+
+        <!-- ========================================== -->
+        <!-- SIDEBAR & BOTTOM SHEETS -->
+        <!-- ========================================== -->
+        
+        <!-- Sidebar -->
+        <div id="settings-sidebar-overlay" onclick="App.closeSidebar()" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 transition-opacity duration-300"></div>
+        <aside id="settings-sidebar" class="fixed top-0 left-0 h-full w-72 max-w-[82vw] bg-[#FCFCFA] border-r-2 theme-border z-50 -translate-x-full transition-transform duration-300 ease-out flex flex-col justify-between shadow-2xl">
+            <div class="p-5 space-y-6 overflow-y-auto no-scrollbar">
+                <div class="flex items-center justify-between border-b border-gray-200 pb-4">
+                    <div>
+                        <div class="text-[9px] font-bold tracking-[0.2em] text-gray-400">MENU</div>
+                        <div class="text-base font-black tracking-wider text-[#192841]">SETTINGS</div>
+                    </div>
+                    <button type="button" onclick="App.closeSidebar()" class="px-3 py-1.5 rounded-lg bg-[#F4F4F0] text-gray-500 hover:text-[#192841] font-bold text-[10px] tracking-widest">CLOSE</button>
+                </div>
+
+                <button type="button" onclick="App.closeSidebar(); App.openUserSelectModal();" class="w-full bg-[#F4F4F0] hover:opacity-90 p-3.5 rounded-xl border border-gray-200 flex items-center justify-between text-left transition-colors">
+                    <div>
+                        <div class="text-[9px] font-bold tracking-widest text-gray-400">SIGNED IN AS</div>
+                        <div id="sidebar-user-name" class="text-sm font-black text-[#192841] mt-0.5">NOT SELECTED</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg theme-bg text-[10px] font-bold tracking-widest">SWITCH</span>
+                </button>
+
+                <div class="space-y-2">
+                    <div class="text-[10px] font-bold tracking-widest text-gray-400 px-1">GENERAL</div>
+                    <button type="button" onclick="App.closeSidebar(); App.openSyncSheet();" class="w-full p-3.5 rounded-xl bg-white border-2 border-gray-200 hover:border-[#192841] flex items-center justify-between text-left transition-all active:scale-98">
+                        <span class="text-xs font-black tracking-wider text-[#192841]">SYNC Change</span>
+                        <span class="text-xs font-black text-gray-400">›</span>
+                    </button>
+                    <button type="button" onclick="App.closeSidebar(); App.openDesignSheet();" class="w-full p-3.5 rounded-xl bg-white border-2 border-gray-200 hover:border-[#192841] flex items-center justify-between text-left transition-all active:scale-98">
+                        <span class="text-xs font-black tracking-wider text-[#192841]">App Design Change</span>
+                        <span id="sidebar-color-dot" class="w-4 h-4 rounded-full border border-gray-300 theme-bg"></span>
+                    </button>
+                    <button type="button" onclick="App.closeSidebar(); App.openBaseTimeSheet();" class="w-full p-3.5 rounded-xl bg-white border-2 border-gray-200 hover:border-[#192841] flex items-center justify-between text-left transition-all active:scale-98">
+                        <span class="text-xs font-black tracking-wider text-[#192841]">Set Base Return Time</span>
+                        <span class="text-xs font-black text-gray-400">›</span>
+                    </button>
+                </div>
+            </div>
+            <div class="p-5 border-t border-gray-200 bg-white space-y-2.5">
+                <button type="button" onclick="App.closeSidebar(); App.openDeleteConfirmModal();" class="w-full py-3.5 rounded-xl border-2 border-red-200 bg-white hover:bg-red-50 text-red-600 font-black text-xs tracking-[0.2em] transition-all active:scale-95">
+                    DELETE ACCOUNT
+                </button>
+                <button type="button" onclick="App.logoutUser()" class="w-full py-3.5 rounded-xl border-2 border-red-200 bg-red-50/50 hover:bg-red-50 text-red-600 font-black text-xs tracking-[0.2em] transition-all active:scale-95">
+                    LOG OUT
+                </button>
+            </div>
+        </aside>
+
+        <!-- Sync Sheet -->
+        <div id="sync-sheet-overlay" onclick="App.closeSyncSheet()" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 transition-opacity duration-300"></div>
+        <div id="sync-sheet" class="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-md bg-[#FCFCFA] rounded-t-3xl border-t-2 border-x-2 theme-border p-6 z-50 translate-y-full transition-transform duration-300 ease-out shadow-2xl space-y-5">
+            <div id="sync-sheet-handle" class="-mx-6 -mt-6 pt-3 pb-2 px-6 cursor-grab active:cursor-grabbing touch-none select-none">
+                <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto"></div>
+            </div>
+            <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+                <div>
+                    <div class="text-[10px] font-bold tracking-widest text-gray-400">FAMILY SYNC</div>
+                    <h3 class="text-lg font-black text-[#192841]">SYNC Change</h3>
+                </div>
+                <button type="button" onclick="App.closeSyncSheet()" class="px-3 py-1.5 rounded-lg bg-[#F4F4F0] text-gray-500 hover:text-[#192841] font-bold text-xs tracking-widest">CLOSE</button>
+            </div>
+            <p class="text-xs text-gray-600 leading-relaxed">
+                同じ「SYNC ID」を設定したスマホ同士で、予定がリアルタイムに同期されます。
+            </p>
+            <div class="bg-[#F4F4F0] p-4 rounded-xl border border-gray-200">
+                <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-1">CURRENT SYNC ID</div>
+                <div class="flex items-center justify-between gap-2">
+                    <span id="modal-current-id" class="text-2xl font-black tracking-widest text-[#192841]">----</span>
+                    <button type="button" onclick="App.copyFamilyId()" class="px-4 py-2.5 theme-bg text-xs font-bold tracking-widest rounded-lg active:scale-95 transition-all">COPY ID</button>
+                </div>
+            </div>
+            <div class="pb-2">
+                <label for="input-family-id" class="block text-[10px] font-bold text-gray-500 tracking-widest mb-1.5">JOIN WITH ID</label>
+                <div class="flex gap-2">
+                    <input type="text" id="input-family-id" maxlength="12" placeholder="例: 4829" class="flex-1 px-3 py-2.5 text-base font-bold tracking-widest uppercase bg-white border-2 border-gray-200 rounded-xl focus:outline-none theme-focus-border">
+                    <button type="button" onclick="App.applyFamilyId()" class="px-5 py-2.5 bg-white border-2 theme-border theme-text hover:bg-gray-50 text-xs font-black tracking-widest rounded-xl active:scale-95 transition-all">SYNC</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Design Sheet -->
+        <div id="design-sheet-overlay" onclick="App.closeDesignSheet()" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 transition-opacity duration-300"></div>
+        <div id="design-sheet" class="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-md bg-[#FCFCFA] rounded-t-3xl border-t-2 border-x-2 theme-border p-6 z-50 translate-y-full transition-transform duration-300 ease-out shadow-2xl space-y-5">
+            <div id="design-sheet-handle" class="-mx-6 -mt-6 pt-3 pb-2 px-6 cursor-grab active:cursor-grabbing touch-none select-none">
+                <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto"></div>
+            </div>
+            <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+                <div>
+                    <div class="text-[10px] font-bold tracking-widest text-gray-400">APPEARANCE</div>
+                    <h3 class="text-lg font-black text-[#192841]">App Design Change</h3>
+                </div>
+                <button type="button" onclick="App.closeDesignSheet()" class="px-3 py-1.5 rounded-lg bg-[#F4F4F0] text-gray-500 hover:text-[#192841] font-bold text-xs tracking-widest">CLOSE</button>
+            </div>
+            <div class="bg-[#F4F4F0] p-4 rounded-xl border border-gray-200 flex items-center justify-between">
+                <div class="flex items-center gap-3.5">
+                    <div id="design-current-swatch" class="w-12 h-12 rounded-xl border-2 border-white shadow-sm theme-bg"></div>
+                    <div>
+                        <div class="text-[10px] font-bold text-gray-400 tracking-widest">CURRENT COLOR</div>
+                        <div id="design-current-name" class="text-sm font-black text-[#192841] mt-0.5">POPEYE NAVY</div>
+                        <div id="design-current-hex" class="text-[11px] font-bold text-gray-400 tracking-widest">#192841</div>
+                    </div>
+                </div>
+            </div>
+            <div class="space-y-2.5 pb-2">
+                <button type="button" onclick="App.closeDesignSheet(); App.openColorSelector();" class="w-full py-4 theme-bg font-black text-xs tracking-[0.18em] rounded-xl shadow-sm active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <span>OPEN COLOR SELECTOR</span>
+                </button>
+                <button type="button" onclick="App.resetThemeColor()" class="w-full py-3 bg-white border-2 border-gray-200 text-gray-500 hover:text-[#192841] hover:border-[#192841] font-bold text-xs tracking-widest rounded-xl active:scale-95 transition-all">
+                    RESET TO DEFAULT COLOR
+                </button>
+            </div>
+        </div>
+
+        <!-- Color Selector Fullscreen -->
+        <div id="color-selector-fullscreen" class="fixed inset-0 z-[60] hidden select-none overflow-hidden bg-[#192841]">
+            <div class="absolute top-0 left-0 right-0 z-20 p-5 flex items-center justify-between pointer-events-none">
+                <div id="cs-counter" class="px-3.5 py-1.5 rounded-full text-xs font-black tracking-widest backdrop-blur-md pointer-events-auto" style="background-color: rgba(128,128,128,0.22);">1 / 21</div>
+                <button type="button" onclick="App.closeColorSelector()" class="px-4 py-2 rounded-full text-xs font-black tracking-widest backdrop-blur-md pointer-events-auto active:scale-95 transition-transform" style="background-color: rgba(128,128,128,0.22);">CLOSE</button>
+            </div>
+            
+            <div id="cs-track" class="w-[300%] h-full flex touch-pan-y cursor-grab active:cursor-grabbing" style="transform: translateX(-33.3333%);">
+                <!-- Swipes dynamically updated by JS -->
+                <div id="cs-slide-prev" class="w-1/3 h-full flex flex-col items-center justify-center p-8 text-center"><div class="text-[11px] font-bold tracking-[0.25em] opacity-70 mb-2" data-role="sub"></div><div class="text-3xl sm:text-4xl font-black tracking-[0.15em] leading-tight" data-role="name"></div><div class="mt-4 px-4 py-1.5 rounded-full text-xs font-black tracking-widest" style="background-color: rgba(128,128,128,0.2);" data-role="hex"></div></div>
+                <div id="cs-slide-curr" class="w-1/3 h-full flex flex-col items-center justify-center p-8 text-center"><div class="text-[11px] font-bold tracking-[0.25em] opacity-70 mb-2" data-role="sub"></div><div class="text-3xl sm:text-4xl font-black tracking-[0.15em] leading-tight" data-role="name"></div><div class="mt-4 px-4 py-1.5 rounded-full text-xs font-black tracking-widest" style="background-color: rgba(128,128,128,0.2);" data-role="hex"></div></div>
+                <div id="cs-slide-next" class="w-1/3 h-full flex flex-col items-center justify-center p-8 text-center"><div class="text-[11px] font-bold tracking-[0.25em] opacity-70 mb-2" data-role="sub"></div><div class="text-3xl sm:text-4xl font-black tracking-[0.15em] leading-tight" data-role="name"></div><div class="mt-4 px-4 py-1.5 rounded-full text-xs font-black tracking-widest" style="background-color: rgba(128,128,128,0.2);" data-role="hex"></div></div>
+            </div>
+
+            <button type="button" onclick="App.slideColorBy(-1)" aria-label="前の色" class="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full flex items-center justify-center backdrop-blur-md active:scale-90 transition-transform" style="background-color: rgba(128,128,128,0.22);"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
+            <button type="button" onclick="App.slideColorBy(1)" aria-label="次の色" class="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full flex items-center justify-center backdrop-blur-md active:scale-90 transition-transform" style="background-color: rgba(128,128,128,0.22);"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
+
+            <div class="absolute bottom-0 left-0 right-0 z-20 p-6 flex flex-col items-center gap-4 pointer-events-none">
+                <div id="cs-hint" class="text-[10px] font-bold tracking-[0.25em] opacity-75">← SWIPE HORIZONTALLY →</div>
+                <button type="button" id="cs-apply-btn" onclick="App.applySelectedCarouselColor()" class="w-full max-w-xs py-4 rounded-2xl font-black text-xs tracking-[0.2em] shadow-xl pointer-events-auto active:scale-95 transition-all">SELECT THIS COLOR</button>
+            </div>
+        </div>
+
+        <!-- Set Base Return Time Fullscreen Sheet -->
+        <div id="base-time-fullscreen" class="modal-surface fixed inset-0 z-[60] hidden bg-[#FCFCFA] flex flex-col justify-between overflow-hidden">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200 shrink-0">
+                <div>
+                    <div class="text-[10px] font-bold tracking-widest text-gray-400">GENERAL</div>
+                    <h3 class="text-lg font-black text-[#192841]">Set Base Return Time</h3>
+                </div>
+                <button type="button" onclick="App.closeBaseTimeSheet()" class="px-3.5 py-2 rounded-xl bg-[#F4F4F0] text-gray-500 hover:text-[#192841] font-bold text-xs tracking-widest active:scale-95 transition-all">CLOSE</button>
+            </div>
+
+            <div id="base-time-slots-list" class="flex-1 overflow-y-auto p-5 space-y-3.5 no-scrollbar">
+                <!-- Dynamically populated 4 base time slots -->
+            </div>
+
+            <div class="p-5 border-t border-gray-200 space-y-2.5 shrink-0 bg-white">
+                <button type="button" onclick="App.saveBaseTimes()" class="w-full py-4 theme-bg font-black text-xs tracking-[0.2em] rounded-xl shadow-sm active:scale-95 transition-all">
+                    SAVE CHANGES
+                </button>
+                <button type="button" onclick="App.resetBaseTimes()" class="w-full py-3 bg-white border-2 border-gray-200 text-gray-500 hover:text-[#192841] hover:border-[#192841] font-bold text-xs tracking-widest rounded-xl active:scale-95 transition-all">
+                    RESET TO DEFAULT
+                </button>
+            </div>
+        </div>
+
+        <!-- Drum-Roll Time Picker Bottom Sheet -->
+        <div id="time-picker-overlay" onclick="App.closeTimePicker()" class="fixed inset-0 bg-black/50 z-[65] hidden opacity-0 transition-opacity duration-300"></div>
+        <div id="time-picker-sheet" class="modal-surface fixed bottom-0 left-0 right-0 mx-auto w-full max-w-md bg-white rounded-t-3xl border-t-2 border-x-2 theme-border p-5 z-[70] translate-y-full transition-transform duration-300 ease-out shadow-2xl">
+            <div id="time-picker-handle" class="-mx-5 -mt-5 pt-3 pb-2 px-5 cursor-grab active:cursor-grabbing touch-none select-none">
+                <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto"></div>
+            </div>
+            <div class="flex items-center justify-between border-b border-gray-200 pb-3 mb-2">
+                <button type="button" onclick="App.closeTimePicker()" class="px-3 py-1.5 rounded-lg bg-[#F4F4F0] text-gray-500 hover:text-[#192841] font-bold text-xs tracking-widest active:scale-95 transition-all">CANCEL</button>
+                <span id="time-picker-title" class="text-xs font-black tracking-[0.2em] text-[#192841]">SELECT TIME</span>
+                <button type="button" onclick="App.confirmTimePicker()" class="px-4 py-1.5 rounded-lg theme-bg font-black text-xs tracking-widest active:scale-95 transition-all">DONE</button>
+            </div>
+
+            <!-- Drum-Roll Wheel Area -->
+            <div class="relative h-[252px] my-2 flex items-center justify-center overflow-hidden select-none">
+                <!-- Center Selection Highlight Bar -->
+                <div class="bg-gray-100 absolute left-2 right-2 top-1/2 -translate-y-1/2 h-[36px] rounded-xl pointer-events-none"></div>
+
+                <!-- Wheels Container -->
+                <div class="relative z-10 flex items-center justify-center gap-6 w-full max-w-[240px] h-full">
+                    <div id="tp-wheel-hour" class="flex-1 h-full overflow-y-scroll no-scrollbar snap-y snap-mandatory text-center"></div>
+                    <div id="tp-wheel-minute" class="flex-1 h-full overflow-y-scroll no-scrollbar snap-y snap-mandatory text-center"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Account Delete Confirm -->
+        <div id="delete-confirm-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-5 backdrop-blur-[2px]">
+            <div class="modal-surface bg-[#FCFCFA] w-full max-w-sm rounded-3xl border-2 border-red-600 p-6 shadow-2xl space-y-5">
+                <div class="flex flex-col items-center text-center space-y-2 pt-1">
+                    <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-black text-xl border-2 border-red-200">!</div>
+                    <div class="text-[10px] font-bold tracking-[0.2em] text-red-500">CONFIRMATION</div>
+                    <h3 class="text-lg font-black text-[#192841]">アカウントを削除しますか？</h3>
+                    <p class="text-xs text-gray-600 leading-relaxed pt-1">
+                        選択中のアカウント「<span id="delete-target-name" class="font-black text-[#192841]"></span>」のデータを削除します。この操作は元に戻せません。
+                    </p>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button type="button" onclick="App.closeDeleteConfirmModal()" class="py-3.5 bg-white border-2 border-gray-300 text-gray-600 hover:bg-gray-50 font-bold text-xs tracking-widest rounded-xl active:scale-95 transition-all">キャンセル</button>
+                    <button type="button" onclick="App.executeDeleteAccount()" class="py-3.5 bg-red-600 hover:bg-red-700 text-white font-black text-xs tracking-widest rounded-xl shadow-sm active:scale-95 transition-all">削除する</button>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ========================================== -->
+        <!-- MAIN VIEWS (TABS) -->
+        <!-- ========================================== -->
+
+        <!-- Tab 1: TODAY -->
+        <section id="view-today" class="app-view-bg hidden flex-1 overflow-y-auto p-5 no-scrollbar bg-[#F4F4F0]">
+            <div class="flex items-center justify-between mb-4 border-b border-gray-300 pb-2">
+                <h2 class="text-[11px] font-bold text-gray-500 tracking-widest">TODAY'S PLAN</h2>
+                <span id="today-updated-at" class="text-[10px] font-bold text-gray-400 tracking-wider">WAITING...</span>
+            </div>
+            <div id="today-plans-container" class="space-y-4">
+                <!-- Dynamically populated -->
+            </div>
+        </section>
+
+        <!-- Tab 2: INPUT (Default) -->
+        <section id="view-input" class="app-view-bg flex flex-col flex-1 overflow-hidden bg-[#F4F4F0]">
+            <div class="flex-1 overflow-y-auto p-5 space-y-5 no-scrollbar">
+                
+                <!-- Target Day Selection -->
+                <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
+                    <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-3">TARGET DAY</div>
+                    <div class="flex gap-3">
+                        <button type="button" id="btn-day-today" onclick="App.setTargetDay('today')" class="flex-1 py-4 flex items-center justify-center rounded-xl border-2 theme-border theme-bg shadow-sm transition-all">
+                            <span class="text-sm font-black tracking-widest">TODAY</span>
+                        </button>
+                        <button type="button" id="btn-day-tomorrow" onclick="App.setTargetDay('tomorrow')" class="flex-1 py-4 flex items-center justify-center rounded-xl border-2 border-gray-200 bg-white text-gray-400 hover:bg-gray-50 transition-all">
+                            <span class="text-sm font-black tracking-widest">TOMORROW</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Return Time Selection -->
+                <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
+                    <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-2">RETURN TIME</div>
+                    <button type="button" id="input-time-display" onclick="App.openTimePicker('input')" class="w-full text-left text-3xl font-black text-[#192841] bg-[#F4F4F0] border-2 border-gray-200 hover:border-[#192841] rounded-xl px-4 py-3 flex items-center justify-between transition-colors active:scale-[0.99]">
+                        <span id="input-time-text" class="tracking-wider">--:--</span>
+                        <svg class="w-5 h-5 opacity-40" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="9" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
+                        </svg>
+                    </button>
+                    
+                    <div id="base-time-buttons-grid" class="grid grid-cols-4 gap-2 mt-3">
+                        <!-- Dynamically populated 4 base time buttons -->
+                    </div>
+                </div>
+
+                <!-- Bento Selection -->
+                <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
+                    <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-3">BENTO</div>
+                    <div class="flex gap-3">
+                        <button type="button" id="btn-bento-yes" onclick="App.setBento(true)" class="flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 theme-border theme-bg shadow-sm transition-all">
+                            <span class="text-base font-black tracking-widest">YES</span><span class="text-xs font-bold">いる</span>
+                        </button>
+                        <button type="button" id="btn-bento-no" onclick="App.setBento(false)" class="flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-gray-200 bg-white text-gray-400 hover:bg-gray-50 transition-all">
+                            <span class="text-base font-black tracking-widest">NO</span><span class="text-xs font-bold">いらない</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Memo -->
+                <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
+                    <label for="memo" class="block text-[10px] font-bold text-gray-400 tracking-widest mb-2">MEMO</label>
+                    <textarea id="memo" rows="2" oninput="App.updatePreview()" placeholder="例：部活で遅くなります" class="w-full text-sm font-medium text-[#192841] bg-[#F4F4F0] border-2 border-gray-200 rounded-xl p-3 focus:outline-none theme-focus-border transition-colors resize-none"></textarea>
+                </div>
+
+                <!-- Preview -->
+                <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
+                    <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-2">MESSAGE PREVIEW</div>
+                    <div id="previewText" class="text-xs font-medium text-gray-700 bg-[#F4F4F0] p-3.5 rounded-xl leading-relaxed whitespace-pre-wrap border border-gray-200"></div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="p-5 bg-white border-t border-gray-200 space-y-2.5 shrink-0">
+                <button type="button" onclick="App.saveAndSync()" class="w-full py-3.5 theme-bg hover:opacity-90 active:scale-95 font-bold tracking-widest rounded-xl shadow-sm transition-all text-sm">
+                    SAVE & SYNC
+                </button>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="App.sendToLine()" class="w-full py-3 bg-[#06C755] hover:bg-[#05B34C] active:scale-95 text-white font-bold tracking-widest rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 text-xs">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current" xmlns="http://www.w3.org/2000/svg"><path d="M24 10.304c0-5.369-5.383-9.738-12-9.738S0 4.935 0 10.304c0 4.814 4.269 8.846 10.036 9.608.391.084.922.258 1.057.592.122.303.079.778.039 1.085l-.171 1.027c-.053.303-.242 1.186 1.039.647 1.281-.54 6.911-4.069 9.428-6.967 1.739-1.907 2.572-3.843 2.572-5.992z"/></svg>
+                        LINE
+                    </button>
+                    <button type="button" onclick="App.copyText()" class="w-full py-3 bg-white border-2 theme-border theme-text hover:bg-gray-50 active:scale-95 font-bold tracking-widest rounded-xl transition-all text-xs">
+                        COPY TEXT
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 3: TOMORROW -->
+        <section id="view-tomorrow" class="app-view-bg hidden flex-1 overflow-y-auto p-5 no-scrollbar bg-[#F4F4F0]">
+            <div class="flex items-center justify-between mb-4 border-b border-gray-300 pb-2">
+                <h2 class="text-[11px] font-bold text-gray-500 tracking-widest">TOMORROW'S PLAN</h2>
+                <span id="tomorrow-updated-at" class="text-[10px] font-bold text-gray-400 tracking-wider">WAITING...</span>
+            </div>
+            <div id="tomorrow-plans-container" class="space-y-4">
+                <!-- Dynamically populated -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- BOTTOM NAVIGATION (TAB BAR) -->
+        <!-- ========================================== -->
+        <nav class="relative bg-white border-t-2 border-gray-200 grid grid-cols-3 shrink-0 z-10">
+            <!-- Animated Tab Indicator -->
+            <div id="nav-indicator" class="absolute top-0 left-0 w-1/3 flex justify-center pointer-events-none transition-transform duration-300 ease-out" style="transform: translateX(100%);">
+                <div class="w-1/3 h-1 theme-bg rounded-b-md"></div>
+            </div>
+
+            <button type="button" id="nav-today" onclick="App.switchTab('today')" class="py-4 flex items-center justify-center text-gray-400 transition-colors duration-200">
+                <span class="text-xs font-black tracking-widest">TODAY</span>
+            </button>
+            <button type="button" id="nav-input" onclick="App.switchTab('input')" class="py-4 flex items-center justify-center theme-text transition-colors duration-200">
+                <span class="text-xs font-black tracking-widest">INPUT</span>
+            </button>
+            <button type="button" id="nav-tomorrow" onclick="App.switchTab('tomorrow')" class="py-4 flex items-center justify-center text-gray-400 transition-colors duration-200">
+                <span class="text-xs font-black tracking-widest">TOMORROW</span>
+            </button>
+        </nav>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- APPLICATION LOGIC (JavaScript Modules) -->
+    <!-- ========================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        /**
+         * ==========================================
+         * 1. Configuration & Constants
+         * ==========================================
+         */
+        const APP_COLORS = [
+            { name: 'POPEYE NAVY',       jp: 'ポパイネイビー',               hex: '#192841' },
+            { name: 'MIDNIGHT SLATE',    jp: 'ミッドナイトスレート',         hex: '#2C2E3C' },
+            { name: 'DEEP PRUSSIAN',     jp: 'ディーププルシアン',           hex: '#1A3654' },
+            { name: 'PASTEL BLUE',       jp: 'パステルブルー',               hex: '#B0D0D3' },
+            { name: 'SLATE TEAL',        jp: 'スレートティール',             hex: '#5E8E86' },
+            { name: 'FOREST GREEN',      jp: 'フォレストグリーン',           hex: '#3F6857' },
+            { name: 'SAGE GREEN',        jp: 'セージグリーン',               hex: '#839880' },
+            { name: 'MINT GREEN',        jp: 'ミントグリーン',               hex: '#A1E2AC' },
+            { name: 'DEEP OLIVE',        jp: 'ディープオリーブ',             hex: '#3D4025' },
+            { name: 'WARM STONE',        jp: 'ウォームストーン',             hex: '#D1CCBC' },
+            { name: 'WARM IVORY',        jp: 'ウォームアイボリー',           hex: '#E2DDCA' },
+            { name: 'LEMON MERINGUE',    jp: 'レモンメレンゲ',               hex: '#F3EEC3' },
+            { name: 'PEACH YELLOW',      jp: 'ピーチイエロー',               hex: '#F7E3AF' },
+            { name: 'MUSTARD GOLD',      jp: 'マスタードゴールド',           hex: '#EABB62' },
+            { name: 'MCLAREN PAPAYA',    jp: 'マクラーレンパパイヤオレンジ', hex: '#FF8000' },
+            { name: 'SAND BEIGE',        jp: 'サンドベージュ',               hex: '#C4A68A' },
+            { name: 'COCOA BROWN',       jp: 'ココアブラウン',               hex: '#6B4A43' },
+            { name: 'TERRACOTTA RED',    jp: 'テラコッタレッド',             hex: '#BA4030' },
+            { name: 'LIGHT SALMON PINK', jp: 'ライトサーモンピンク',         hex: '#F7AF9D' },
+            { name: 'ENGLISH LAVENDER',  jp: 'イングリッシュラベンダー',     hex: '#C08497' },
+            { name: 'BTS PURPLE',        jp: 'BTSパープル',                  hex: '#7B2CBF' }
+        ];
+
+        const CONFIG = {
+            DEFAULT_MEMBERS: ['未来', '勇煌', '玖煌', '彩煌'],
+            DEFAULT_BASE_TIMES: ['17:00', '18:00', '19:00', '20:00'],
+            STORAGE_KEYS: {
+                MEMBERS: 'daily_report_members',
+                FAMILY_ID: 'daily_report_family_id'
+            },
+            ANIMATION_DURATION: 300,
+            APP_ID: 'daily-report-app',
+            WHEEL_ITEM_HEIGHT: 36
+        };
+
+        /**
+         * ==========================================
+         * 2. Utility Functions
+         * ==========================================
+         */
+        const Utils = {
+            $: (id) => document.getElementById(id),
+            generateRandomId: () => String(Math.floor(1000 + Math.random() * 9000)),
+            pad2: (num) => String(num).padStart(2, '0'),
+            escapeHtml: (str) => {
+                if (typeof str !== 'string') return '';
+                return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            },
+            parseTime: (timeStr, fallbackHour = 18, fallbackMinute = 0) => {
+                if (!timeStr || !timeStr.includes(':')) return { hour: fallbackHour, minute: fallbackMinute };
+                const [h, m] = timeStr.split(':').map(n => parseInt(n, 10));
+                return {
+                    hour: Number.isFinite(h) && h >= 0 && h <= 23 ? h : fallbackHour,
+                    minute: Number.isFinite(m) && m >= 0 && m <= 59 ? m : fallbackMinute
+                };
+            },
+            formatTime: (hour, minute) => `${Utils.pad2(hour)}:${Utils.pad2(minute)}`,
+            copyToClipboard: async (text) => {
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(text);
+                        return true;
+                    }
+                } catch (_) {}
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                let success = false;
+                try { success = document.execCommand('copy'); } catch (_) {}
+                document.body.removeChild(textarea);
+                return success;
+            },
+            getColorContrastInfo: (hex) => {
+                const clean = hex.replace('#', '');
+                const r = parseInt(clean.substring(0, 2), 16) || 0;
+                const g = parseInt(clean.substring(2, 4), 16) || 0;
+                const b = parseInt(clean.substring(4, 6), 16) || 0;
+                const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                const isLight = luminance > 0.62;
+                const isMclaren = hex.toUpperCase() === '#FF8000';
+                return {
+                    isLight,
+                    onPrimary: isLight ? '#192841' : '#FFFFFF',
+                    accentText: isMclaren ? '#FF8000' : (isLight ? '#192841' : hex)
+                };
+            }
+        };
+
+        /**
+         * ==========================================
+         * 3. Local Storage Wrapper
+         * ==========================================
+         */
+        const Storage = {
+            get: (key, fallback) => {
+                try { const val = localStorage.getItem(key); return val ? JSON.parse(val) : fallback; } 
+                catch { return fallback; }
+            },
+            set: (key, val) => {
+                try { localStorage.setItem(key, JSON.stringify(val)); } 
+                catch {}
+            },
+            getString: (key, fallback) => {
+                try { return localStorage.getItem(key) || fallback; } 
+                catch { return fallback; }
+            },
+            setString: (key, val) => {
+                try { localStorage.setItem(key, val); } 
+                catch {}
+            }
+        };
+
+        /**
+         * ==========================================
+         * 4. Application State Management
+         * ==========================================
+         */
+        const State = {
+            selectedMember: '',
+            members: Storage.get(CONFIG.STORAGE_KEYS.MEMBERS, CONFIG.DEFAULT_MEMBERS),
+            familyId: Storage.getString(CONFIG.STORAGE_KEYS.FAMILY_ID, Utils.generateRandomId()),
+            themeHex: APP_COLORS[0].hex,
+            memberThemes: {},
+            memberBaseTimes: {},
+            draftBaseTimes: [...CONFIG.DEFAULT_BASE_TIMES],
+            carouselIndex: 0,
+            activeTab: 'input',
+            targetDay: 'today',
+            inputTime: '',
+            needsBento: true,
+            plans: { today: {}, tomorrow: {} },
+
+            updateMembers: (newMembers) => {
+                State.members = newMembers;
+                Storage.set(CONFIG.STORAGE_KEYS.MEMBERS, newMembers);
+                Storage.set(`daily_report_members_${State.familyId}`, newMembers);
+            },
+            updateFamilyId: (newId) => {
+                State.familyId = newId;
+                Storage.setString(CONFIG.STORAGE_KEYS.FAMILY_ID, newId);
+            },
+            loadMetaFromLocal: () => {
+                State.memberThemes = Storage.get(`daily_report_themes_${State.familyId}`, {});
+                State.memberBaseTimes = Storage.get(`daily_report_basetimes_${State.familyId}`, {});
+            },
+            saveMetaToLocal: () => {
+                Storage.set(`daily_report_themes_${State.familyId}`, State.memberThemes);
+                Storage.set(`daily_report_basetimes_${State.familyId}`, State.memberBaseTimes);
+            },
+            getMemberTheme: (memberName) => {
+                return (memberName && State.memberThemes[memberName]) ? State.memberThemes[memberName] : APP_COLORS[0].hex;
+            },
+            getMemberBaseTimes: (memberName) => {
+                const saved = memberName ? State.memberBaseTimes[memberName] : null;
+                return (Array.isArray(saved) && saved.length === 4) ? [...saved] : [...CONFIG.DEFAULT_BASE_TIMES];
+            },
+            getPlansCacheKey: (dayKey) => {
+                const now = new Date();
+                if (dayKey === 'tomorrow') now.setDate(now.getDate() + 1);
+                return `daily_report_plans_${State.familyId}_${dayKey}_${now.getFullYear()}${Utils.pad2(now.getMonth() + 1)}${Utils.pad2(now.getDate())}`;
+            },
+            loadPlansFromLocal: () => {
+                State.plans.today = Storage.get(State.getPlansCacheKey('today'), {});
+                State.plans.tomorrow = Storage.get(State.getPlansCacheKey('tomorrow'), {});
+            },
+            savePlansToLocal: (dayKey) => {
+                Storage.set(State.getPlansCacheKey(dayKey), State.plans[dayKey]);
+            }
+        };
+
+        /**
+         * ==========================================
+         * 5. Drum-Roll Time Picker Module
+         * ==========================================
+         */
+        const TimePicker = {
+            mode: 'input', // 'input' | 'base'
+            slotIndex: 0,
+            selectedHour: 18,
+            selectedMinute: 0,
+            initialized: false,
+
+            init: () => {
+                if (TimePicker.initialized) return;
+                TimePicker.buildWheel('tp-wheel-hour', 24, (val) => String(val), (val) => { TimePicker.selectedHour = val; });
+                TimePicker.buildWheel('tp-wheel-minute', 60, (val) => Utils.pad2(val), (val) => { TimePicker.selectedMinute = val; });
+                TimePicker.initialized = true;
+            },
+            buildWheel: (wheelId, count, formatter, onSelect) => {
+                const wheel = Utils.$(wheelId);
+                if (!wheel) return;
+
+                const spacerHeight = CONFIG.WHEEL_ITEM_HEIGHT * 3; // 108px
+                let html = `<div style="height:${spacerHeight}px"></div>`;
+                for (let i = 0; i < count; i++) {
+                    html += `<div data-idx="${i}" style="height:${CONFIG.WHEEL_ITEM_HEIGHT}px" class="tp-item flex items-center justify-center snap-center cursor-pointer transition-colors duration-75">${formatter(i)}</div>`;
+                }
+                html += `<div style="height:${spacerHeight}px"></div>`;
+                wheel.innerHTML = html;
+
+                const items = Array.from(wheel.querySelectorAll('.tp-item'));
+                let rafId = null;
+
+                const updateVisuals = () => {
+                    const centerIdx = Math.round(wheel.scrollTop / CONFIG.WHEEL_ITEM_HEIGHT);
+                    const clamped = Math.max(0, Math.min(count - 1, centerIdx));
+                    onSelect(clamped);
+
+                    const exactPos = wheel.scrollTop / CONFIG.WHEEL_ITEM_HEIGHT;
+                    items.forEach((item, idx) => {
+                        const dist = Math.abs(idx - exactPos);
+                        if (dist < 0.45) {
+                            item.style.fontSize = '22px';
+                            item.style.fontWeight = '800';
+                            item.style.opacity = '1';
+                        } else if (dist < 1.45) {
+                            item.style.fontSize = '17px';
+                            item.style.fontWeight = '600';
+                            item.style.opacity = '0.45';
+                        } else if (dist < 2.45) {
+                            item.style.fontSize = '14px';
+                            item.style.fontWeight = '500';
+                            item.style.opacity = '0.25';
+                        } else {
+                            item.style.fontSize = '12px';
+                            item.style.fontWeight = '500';
+                            item.style.opacity = '0.12';
+                        }
+                    });
+                };
+
+                wheel.addEventListener('scroll', () => {
+                    if (rafId) cancelAnimationFrame(rafId);
+                    rafId = requestAnimationFrame(updateVisuals);
+                }, { passive: true });
+
+                items.forEach((item, idx) => {
+                    item.addEventListener('click', () => {
+                        wheel.scrollTo({ top: idx * CONFIG.WHEEL_ITEM_HEIGHT, behavior: 'smooth' });
+                    });
+                });
+
+                wheel._syncVisuals = updateVisuals;
+            },
+            open: (mode, slotIndex = 0) => {
+                TimePicker.init();
+                TimePicker.mode = mode;
+                TimePicker.slotIndex = slotIndex;
+
+                const titleEl = Utils.$('time-picker-title');
+                let initialStr = '';
+
+                if (mode === 'base') {
+                    if (titleEl) titleEl.textContent = `BASE TIME 0${slotIndex + 1}`;
+                    initialStr = State.draftBaseTimes[slotIndex] || CONFIG.DEFAULT_BASE_TIMES[slotIndex];
+                } else {
+                    if (titleEl) titleEl.textContent = 'SELECT TIME';
+                    initialStr = State.inputTime || State.getMemberBaseTimes(State.selectedMember)[0] || '18:00';
+                }
+
+                const { hour, minute } = Utils.parseTime(initialStr, 18, 0);
+                TimePicker.selectedHour = hour;
+                TimePicker.selectedMinute = minute;
+
+                Controller.openBottomSheet('time-picker-sheet', 'time-picker-overlay');
+
+                requestAnimationFrame(() => {
+                    const hWheel = Utils.$('tp-wheel-hour');
+                    const mWheel = Utils.$('tp-wheel-minute');
+                    if (hWheel) {
+                        hWheel.scrollTop = hour * CONFIG.WHEEL_ITEM_HEIGHT;
+                        hWheel._syncVisuals?.();
+                    }
+                    if (mWheel) {
+                        mWheel.scrollTop = minute * CONFIG.WHEEL_ITEM_HEIGHT;
+                        mWheel._syncVisuals?.();
+                    }
+                });
+            },
+            confirm: () => {
+                const formatted = Utils.formatTime(TimePicker.selectedHour, TimePicker.selectedMinute);
+                if (TimePicker.mode === 'base') {
+                    State.draftBaseTimes[TimePicker.slotIndex] = formatted;
+                    View.renderBaseTimeSlots();
+                } else {
+                    Controller.setTime(formatted);
+                }
+                Controller.closeBottomSheet('time-picker-sheet', 'time-picker-overlay');
+            }
+        };
+
+        /**
+         * ==========================================
+         * 6. UI & View Rendering
+         * ==========================================
+         */
+        const View = {
+            toastTimer: null,
+            showToast: (message) => {
+                const toast = Utils.$('toast');
+                if (!toast) return;
+                toast.textContent = message;
+                toast.classList.remove('opacity-0', '-translate-y-5');
+                toast.classList.add('opacity-100', 'translate-y-0');
+                clearTimeout(View.toastTimer);
+                View.toastTimer = setTimeout(() => {
+                    toast.classList.remove('opacity-100', 'translate-y-0');
+                    toast.classList.add('opacity-0', '-translate-y-5');
+                }, 2200);
+            },
+            toggleElement: (id, show) => {
+                const el = Utils.$(id);
+                if (el) el.classList.toggle('hidden', !show);
+            },
+            applyTheme: (hex) => {
+                const colorObj = APP_COLORS.find(c => c.hex.toUpperCase() === hex.toUpperCase()) || APP_COLORS[0];
+                State.themeHex = colorObj.hex;
+                
+                const isMclaren = colorObj.hex.toUpperCase() === '#FF8000';
+                const { onPrimary, accentText } = Utils.getColorContrastInfo(colorObj.hex);
+
+                document.body.classList.toggle('dark-surface', isMclaren);
+                document.documentElement.style.setProperty('--theme-primary', colorObj.hex);
+                document.documentElement.style.setProperty('--theme-on-primary', onPrimary);
+                document.documentElement.style.setProperty('--theme-accent-text', accentText);
+
+                if (Utils.$('design-current-name')) Utils.$('design-current-name').textContent = colorObj.name;
+                if (Utils.$('design-current-hex')) Utils.$('design-current-hex').textContent = colorObj.hex;
+            },
+            updateClock: () => {
+                const now = new Date();
+                const days = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+                if (Utils.$('header-clock-time')) Utils.$('header-clock-time').textContent = `${Utils.pad2(now.getHours())}:${Utils.pad2(now.getMinutes())}`;
+                if (Utils.$('header-clock-date')) Utils.$('header-clock-date').textContent = `${now.getFullYear()}/${Utils.pad2(now.getMonth() + 1)}/${Utils.pad2(now.getDate())} ${days[now.getDay()]}`;
+            },
+            renderMemberButtons: () => {
+                const container = Utils.$('member-buttons-list');
+                if (!container) return;
+                container.innerHTML = State.members.map(member => {
+                    const safeMember = Utils.escapeHtml(member);
+                    const encoded = encodeURIComponent(member);
+                    return `<button type="button" onclick="App.selectUser(decodeURIComponent('${encoded}'))"
+                                class="py-4 px-3 bg-white border-2 border-gray-200 hover:border-[#192841] active:scale-95 rounded-2xl text-base font-black text-[#192841] tracking-wider shadow-sm transition-all">
+                            ${safeMember}
+                        </button>`;
+                }).join('');
+            },
+            renderBaseTimeButtons: () => {
+                const grid = Utils.$('base-time-buttons-grid');
+                if (!grid) return;
+                const times = State.getMemberBaseTimes(State.selectedMember);
+                grid.innerHTML = times.map(t => {
+                    const safeT = Utils.escapeHtml(t);
+                    return `<button type="button" onclick="App.setTime('${safeT}')" class="py-2.5 bg-[#F4F4F0] theme-hover-bg active:scale-95 text-[#192841] font-bold text-xs tracking-wider rounded-lg border border-gray-200 transition-all">${safeT}</button>`;
+                }).join('');
+            },
+            renderBaseTimeSlots: () => {
+                const list = Utils.$('base-time-slots-list');
+                if (!list) return;
+                list.innerHTML = State.draftBaseTimes.map((t, idx) => `
+                    <button type="button" onclick="App.openTimePicker('base', ${idx})"
+                            class="w-full p-5 bg-white border-2 border-gray-200 hover:border-[#192841] rounded-2xl flex items-center justify-between transition-all active:scale-[0.99] shadow-sm">
+                        <div class="text-left">
+                            <div class="text-[10px] font-bold tracking-[0.2em] text-gray-400">BASE TIME 0${idx + 1}</div>
+                            <div class="text-3xl font-black tracking-wider text-[#192841] mt-1">${Utils.escapeHtml(t)}</div>
+                        </div>
+                        <span class="px-3.5 py-2 rounded-xl bg-[#F4F4F0] text-[10px] font-black tracking-widest text-gray-600">CHANGE</span>
+                    </button>
+                `).join('');
+            },
+            updateInputTimeDisplay: () => {
+                const textEl = Utils.$('input-time-text');
+                if (textEl) textEl.textContent = State.inputTime || '--:--';
+                View.updatePreviewText();
+            },
+            updatePreviewText: () => {
+                const previewEl = Utils.$('previewText');
+                if (!previewEl) return;
+                const timeVal = State.inputTime || '--:--';
+                const memoVal = (Utils.$('memo')?.value || '').trim();
+                const dayLabel = State.targetDay === 'tomorrow' ? '明日' : '今日';
+                const sender = State.selectedMember ? `【${State.selectedMember}】\n` : '';
+                const bentoStr = State.needsBento ? 'いる（YES）' : 'いらない（NO）';
+
+                let text = `${sender}${dayLabel}の帰宅時間：${timeVal}\n明日のお弁当：${bentoStr}`;
+                if (memoVal) text += `\nメモ：${memoVal}`;
+                previewEl.textContent = text;
+            },
+            renderPlanCard: (member, planData, dayKey) => {
+                const safeMember = Utils.escapeHtml(member);
+                const isCurrentUser = State.selectedMember === member;
+                const hasEntered = Boolean(planData && planData.returnTime);
+
+                if (!hasEntered) {
+                    const editBtn = isCurrentUser ? `<button type="button" onclick="App.editPlanForDay('${dayKey}')" class="px-3.5 py-2 theme-bg text-[10px] font-black tracking-widest rounded-xl active:scale-95 transition-all shadow-sm">EDIT PLAN</button>` : '';
+                    return `
+                        <div class="bg-white p-5 rounded-2xl border-2 border-gray-200 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="text-base font-black text-[#192841]">${safeMember}</span>
+                                    ${isCurrentUser ? '<span class="px-2 py-0.5 rounded-md bg-[#F4F4F0] text-[9px] font-bold tracking-widest text-gray-500">YOU</span>' : ''}
+                                </div>
+                                <div class="text-xs font-black tracking-[0.2em] text-gray-400">NOT ENTERED</div>
+                            </div>
+                            ${editBtn}
+                        </div>`;
+                }
+
+                const safeTime = Utils.escapeHtml(planData.returnTime);
+                const safeMemo = Utils.escapeHtml(planData.memo || '');
+                const bentoBadge = planData.needsBento
+                    ? '<span class="px-3 py-1 rounded-lg theme-bg text-xs font-black tracking-widest">YES</span>'
+                    : '<span class="px-3 py-1 rounded-lg bg-[#F4F4F0] text-gray-500 border border-gray-200 text-xs font-black tracking-widest">NO</span>';
+
+                return `
+                    <div class="bg-white p-5 rounded-2xl border-2 theme-border shadow-sm space-y-3">
+                        <div class="flex items-center justify-between border-b border-gray-100 pb-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="text-base font-black text-[#192841]">${safeMember}</span>
+                                ${isCurrentUser ? '<span class="px-2 py-0.5 rounded-md bg-[#F4F4F0] text-[9px] font-bold tracking-widest text-gray-500">YOU</span>' : ''}
+                            </div>
+                            <span class="text-[10px] font-bold text-gray-400 tracking-widest">${Utils.escapeHtml(planData.updatedTime || '')}</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 pt-0.5">
+                            <div class="bg-[#F4F4F0] p-3 rounded-xl">
+                                <div class="text-[9px] font-bold text-gray-400 tracking-widest mb-0.5">RETURN TIME</div>
+                                <div class="text-2xl font-black text-[#192841] tracking-wider">${safeTime}</div>
+                            </div>
+                            <div class="bg-[#F4F4F0] p-3 rounded-xl flex flex-col justify-between">
+                                <div class="text-[9px] font-bold text-gray-400 tracking-widest mb-1">BENTO</div>
+                                <div>${bentoBadge}</div>
+                            </div>
+                        </div>
+                        ${safeMemo ? `<div class="bg-[#F4F4F0] p-3 rounded-xl text-xs font-medium text-gray-700 leading-relaxed">${safeMemo}</div>` : ''}
+                    </div>`;
+            },
+            renderPlansForDay: (dayKey) => {
+                const container = Utils.$(`${dayKey}-plans-container`);
+                const updatedLabel = Utils.$(`${dayKey}-updated-at`);
+                if (!container) return;
+
+                const displayMembers = State.members.filter(m => m !== '未来');
+                const dayPlans = State.plans[dayKey] || {};
+
+                if (displayMembers.length === 0) {
+                    container.innerHTML = `<div class="text-center text-xs font-bold text-gray-400 py-10">NO MEMBERS</div>`;
+                    return;
+                }
+                container.innerHTML = displayMembers.map(member => View.renderPlanCard(member, dayPlans[member], dayKey)).join('');
+
+                if (updatedLabel) {
+                    const times = Object.values(dayPlans).map(p => p?.updatedTime).filter(Boolean);
+                    updatedLabel.textContent = times.length > 0 ? `UPDATED ${times[times.length - 1]}` : 'WAITING...';
+                }
+            },
+            renderAllPlans: () => {
+                View.renderPlansForDay('today');
+                View.renderPlansForDay('tomorrow');
+            },
+            updateCarouselSlides: () => {
+                const len = APP_COLORS.length;
+                const currIdx = ((State.carouselIndex % len) + len) % len;
+                
+                const setupSlide = (elId, colorObj) => {
+                    const slide = Utils.$(elId);
+                    if (!slide) return;
+                    const { onPrimary } = Utils.getColorContrastInfo(colorObj.hex);
+                    slide.style.backgroundColor = colorObj.hex;
+                    slide.style.color = onPrimary;
+                    if (slide.querySelector('[data-role="sub"]')) slide.querySelector('[data-role="sub"]').textContent = colorObj.jp;
+                    if (slide.querySelector('[data-role="name"]')) slide.querySelector('[data-role="name"]').textContent = colorObj.name;
+                    if (slide.querySelector('[data-role="hex"]')) slide.querySelector('[data-role="hex"]').textContent = colorObj.hex;
+                };
+
+                setupSlide('cs-slide-prev', APP_COLORS[(currIdx - 1 + len) % len]);
+                setupSlide('cs-slide-curr', APP_COLORS[currIdx]);
+                setupSlide('cs-slide-next', APP_COLORS[(currIdx + 1) % len]);
+
+                const currColor = APP_COLORS[currIdx];
+                const { onPrimary } = Utils.getColorContrastInfo(currColor.hex);
+
+                const fs = Utils.$('color-selector-fullscreen');
+                if (fs) {
+                    fs.style.backgroundColor = currColor.hex;
+                    fs.style.color = onPrimary;
+                }
+                if (Utils.$('cs-counter')) Utils.$('cs-counter').textContent = `${currIdx + 1} / ${len}`;
+                
+                const applyBtn = Utils.$('cs-apply-btn');
+                if (applyBtn) {
+                    applyBtn.style.backgroundColor = onPrimary;
+                    applyBtn.style.color = currColor.hex;
+                }
+            }
+        };
+
+        /**
+         * ==========================================
+         * 7. Firebase & Real-time Sync
+         * ==========================================
+         */
+        const FirebaseManager = {
+            db: null,
+            auth: null,
+            unsubscribers: [],
+
+            init: async () => {
+                try {
+                    if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
+                    const config = JSON.parse(__firebase_config);
+                    const app = initializeApp(config);
+                    FirebaseManager.auth = getAuth(app);
+                    FirebaseManager.db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(FirebaseManager.auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(FirebaseManager.auth);
+                    }
+                    FirebaseManager.subscribe();
+                } catch (err) {
+                    console.warn('Firebase initialization failed. Operating in local mode.', err);
+                }
+            },
+            subscribe: () => {
+                FirebaseManager.unsubscribers.forEach(unsub => unsub());
+                FirebaseManager.unsubscribers = [];
+                if (!FirebaseManager.db) return;
+
+                const appId = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : CONFIG.APP_ID;
+
+                ['today', 'tomorrow'].forEach(dayKey => {
+                    const colRef = collection(FirebaseManager.db, 'artifacts', appId, 'public', 'data', `family_${State.familyId}_${dayKey}`);
+                    const unsub = onSnapshot(colRef, (snapshot) => {
+                        const updated = {};
+                        snapshot.forEach(docSnap => { updated[docSnap.id] = docSnap.data(); });
+                        State.plans[dayKey] = updated;
+                        State.savePlansToLocal(dayKey);
+                        View.renderPlansForDay(dayKey);
+                    }, err => console.warn(err));
+                    FirebaseManager.unsubscribers.push(unsub);
+                });
+
+                const metaDoc = doc(FirebaseManager.db, 'artifacts', appId, 'public', 'data', `family_${State.familyId}_meta`, 'info');
+                FirebaseManager.unsubscribers.push(onSnapshot(metaDoc, (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (Array.isArray(data.members) && data.members.length > 0) {
+                            State.updateMembers(data.members);
+                            View.renderMemberButtons();
+                            View.renderAllPlans();
+                        }
+                        if (data.themes && typeof data.themes === 'object') {
+                            State.memberThemes = { ...data.themes };
+                            if (State.selectedMember) {
+                                View.applyTheme(State.getMemberTheme(State.selectedMember));
+                            }
+                        }
+                        if (data.baseTimes && typeof data.baseTimes === 'object') {
+                            State.memberBaseTimes = { ...data.baseTimes };
+                            View.renderBaseTimeButtons();
+                        }
+                        State.saveMetaToLocal();
+                    }
+                }, err => console.warn(err)));
+            },
+            savePlan: async (dayKey, member, planData) => {
+                State.plans[dayKey][member] = planData;
+                State.savePlansToLocal(dayKey);
+                View.renderPlansForDay(dayKey);
+                if (FirebaseManager.db) {
+                    try {
+                        const appId = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : CONFIG.APP_ID;
+                        const planDoc = doc(FirebaseManager.db, 'artifacts', appId, 'public', 'data', `family_${State.familyId}_${dayKey}`, member);
+                        await setDoc(planDoc, planData);
+                    } catch (err) { console.warn('Plan sync failed:', err); }
+                }
+            },
+            deleteMemberData: async (member) => {
+                for (const dayKey of ['today', 'tomorrow']) {
+                    delete State.plans[dayKey][member];
+                    State.savePlansToLocal(dayKey);
+                    if (FirebaseManager.db) {
+                        try {
+                            const appId = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : CONFIG.APP_ID;
+                            const planDoc = doc(FirebaseManager.db, 'artifacts', appId, 'public', 'data', `family_${State.familyId}_${dayKey}`, member);
+                            await deleteDoc(planDoc);
+                        } catch (err) { console.warn('Delete failed:', err); }
+                    }
+                }
+                View.renderAllPlans();
+            },
+            saveMeta: async () => {
+                State.saveMetaToLocal();
+                if (FirebaseManager.db) {
+                    try {
+                        const appId = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : CONFIG.APP_ID;
+                        const metaDoc = doc(FirebaseManager.db, 'artifacts', appId, 'public', 'data', `family_${State.familyId}_meta`, 'info');
+                        await setDoc(metaDoc, {
+                            members: State.members,
+                            themes: State.memberThemes,
+                            baseTimes: State.memberBaseTimes
+                        });
+                    } catch (err) { console.warn('Meta sync failed:', err); }
+                }
+            }
+        };
+
+        /**
+         * ==========================================
+         * 8. Application Logic (Controller)
+         * ==========================================
+         */
+        const Controller = {
+            // Sidebar & Sheets
+            openSidebar: () => {
+                View.toggleElement('settings-sidebar-overlay', true);
+                requestAnimationFrame(() => {
+                    Utils.$('settings-sidebar-overlay')?.classList.remove('opacity-0');
+                    Utils.$('settings-sidebar')?.classList.remove('-translate-x-full');
+                });
+            },
+            closeSidebar: () => {
+                Utils.$('settings-sidebar-overlay')?.classList.add('opacity-0');
+                Utils.$('settings-sidebar')?.classList.add('-translate-x-full');
+                setTimeout(() => View.toggleElement('settings-sidebar-overlay', false), CONFIG.ANIMATION_DURATION);
+            },
+            openBottomSheet: (sheetId, overlayId) => {
+                View.toggleElement(overlayId, true);
+                requestAnimationFrame(() => {
+                    Utils.$(overlayId)?.classList.remove('opacity-0');
+                    Utils.$(sheetId)?.classList.remove('translate-y-full');
+                });
+            },
+            closeBottomSheet: (sheetId, overlayId) => {
+                Utils.$(overlayId)?.classList.add('opacity-0');
+                Utils.$(sheetId)?.classList.add('translate-y-full');
+                setTimeout(() => View.toggleElement(overlayId, false), CONFIG.ANIMATION_DURATION);
+            },
+            openSyncSheet: () => Controller.openBottomSheet('sync-sheet', 'sync-sheet-overlay'),
+            closeSyncSheet: () => Controller.closeBottomSheet('sync-sheet', 'sync-sheet-overlay'),
+            openDesignSheet: () => Controller.openBottomSheet('design-sheet', 'design-sheet-overlay'),
+            closeDesignSheet: () => Controller.closeBottomSheet('design-sheet', 'design-sheet-overlay'),
+
+            // Base Return Time Sheet
+            openBaseTimeSheet: () => {
+                if (!State.selectedMember) return View.showToast('メンバーを選択してください');
+                State.draftBaseTimes = State.getMemberBaseTimes(State.selectedMember);
+                View.renderBaseTimeSlots();
+                View.toggleElement('base-time-fullscreen', true);
+            },
+            closeBaseTimeSheet: () => View.toggleElement('base-time-fullscreen', false),
+            saveBaseTimes: async () => {
+                if (!State.selectedMember) return;
+                State.memberBaseTimes[State.selectedMember] = [...State.draftBaseTimes];
+                View.renderBaseTimeButtons();
+                Controller.closeBaseTimeSheet();
+                View.showToast('BASE TIMES SAVED');
+                await FirebaseManager.saveMeta();
+            },
+            resetBaseTimes: async () => {
+                if (!State.selectedMember) return;
+                State.draftBaseTimes = [...CONFIG.DEFAULT_BASE_TIMES];
+                delete State.memberBaseTimes[State.selectedMember];
+                View.renderBaseTimeSlots();
+                View.renderBaseTimeButtons();
+                View.showToast('RESET TO DEFAULT');
+                await FirebaseManager.saveMeta();
+            },
+
+            // User Management
+            openUserSelectModal: () => {
+                View.applyTheme(APP_COLORS[0].hex);
+                View.renderMemberButtons();
+                View.toggleElement('user-select-modal', true);
+            },
+            selectUser: (memberName) => {
+                State.selectedMember = memberName;
+                if (Utils.$('sidebar-user-name')) Utils.$('sidebar-user-name').textContent = memberName;
+                View.applyTheme(State.getMemberTheme(memberName));
+                View.renderBaseTimeButtons();
+                View.toggleElement('user-select-modal', false);
+                Controller.toggleAddMemberForm(false);
+                View.updatePreviewText();
+                View.renderAllPlans();
+            },
+            toggleAddMemberForm: (show) => {
+                View.toggleElement('btn-show-add-member', !show);
+                View.toggleElement('add-member-form', show);
+                if (show && Utils.$('new-member-name')) {
+                    Utils.$('new-member-name').value = '';
+                    Utils.$('new-member-name').focus();
+                }
+            },
+            confirmAddMember: async () => {
+                const name = (Utils.$('new-member-name')?.value || '').trim();
+                if (!name) return View.showToast('名前を入力してください');
+                if (!State.members.includes(name)) {
+                    State.updateMembers([...State.members, name]);
+                    await FirebaseManager.saveMeta();
+                }
+                Controller.selectUser(name);
+            },
+
+            // Account Actions
+            openRenameModal: () => {
+                if (!State.selectedMember) return View.showToast('メンバーを選択してください');
+                if (Utils.$('rename-input')) Utils.$('rename-input').value = State.selectedMember;
+                View.toggleElement('rename-modal', true);
+            },
+            closeRenameModal: () => View.toggleElement('rename-modal', false),
+            confirmRenameAccount: async () => {
+                const newName = (Utils.$('rename-input')?.value || '').trim();
+                const oldName = State.selectedMember;
+                if (!newName) return View.showToast('名前を入力してください');
+
+                if (newName !== oldName) {
+                    const newMembers = [...State.members];
+                    const idx = newMembers.indexOf(oldName);
+                    if (idx >= 0) newMembers[idx] = newName; else newMembers.push(newName);
+                    State.updateMembers(newMembers);
+
+                    if (State.memberThemes[oldName]) {
+                        State.memberThemes[newName] = State.memberThemes[oldName];
+                        delete State.memberThemes[oldName];
+                    }
+                    if (State.memberBaseTimes[oldName]) {
+                        State.memberBaseTimes[newName] = State.memberBaseTimes[oldName];
+                        delete State.memberBaseTimes[oldName];
+                    }
+
+                    for (const dayKey of ['today', 'tomorrow']) {
+                        if (State.plans[dayKey]?.[oldName]) {
+                            const migrated = { ...State.plans[dayKey][oldName] };
+                            delete State.plans[dayKey][oldName];
+                            await FirebaseManager.savePlan(dayKey, newName, migrated);
+                        }
+                    }
+                    await FirebaseManager.deleteMemberData(oldName);
+                    await FirebaseManager.saveMeta();
+                    
+                    State.selectedMember = newName;
+                    if (Utils.$('sidebar-user-name')) Utils.$('sidebar-user-name').textContent = newName;
+                    View.updatePreviewText();
+                }
+                View.toggleElement('rename-modal', false);
+                View.showToast('NAME UPDATED');
+            },
+            openDeleteConfirmModal: () => {
+                if (!State.selectedMember) return View.showToast('メンバーを選択してください');
+                if (Utils.$('delete-target-name')) Utils.$('delete-target-name').textContent = State.selectedMember;
+                View.toggleElement('delete-confirm-modal', true);
+            },
+            closeDeleteConfirmModal: () => View.toggleElement('delete-confirm-modal', false),
+            executeDeleteAccount: async () => {
+                const target = State.selectedMember;
+                if (!target) return;
+                
+                let newMembers = State.members.filter(m => m !== target);
+                if (newMembers.length === 0) newMembers = [...CONFIG.DEFAULT_MEMBERS];
+                State.updateMembers(newMembers);
+                delete State.memberThemes[target];
+                delete State.memberBaseTimes[target];
+
+                await FirebaseManager.deleteMemberData(target);
+                await FirebaseManager.saveMeta();
+                
+                View.toggleElement('delete-confirm-modal', false);
+                Controller.logoutUser(true);
+                View.showToast(`DELETED: ${target}`);
+            },
+            logoutUser: (silent = false) => {
+                Controller.closeSidebar();
+                State.selectedMember = '';
+                if (Utils.$('sidebar-user-name')) Utils.$('sidebar-user-name').textContent = 'NOT SELECTED';
+                View.applyTheme(APP_COLORS[0].hex);
+                View.renderBaseTimeButtons();
+                View.updatePreviewText();
+                View.renderAllPlans();
+                View.toggleElement('user-select-modal', true);
+                if (!silent) View.showToast('LOGGED OUT');
+            },
+
+            // Theme/Color Management
+            openColorSelector: () => {
+                if (!State.selectedMember) return View.showToast('メンバーを選択してください');
+                const currentHex = State.getMemberTheme(State.selectedMember);
+                const foundIdx = APP_COLORS.findIndex(c => c.hex.toUpperCase() === currentHex.toUpperCase());
+                State.carouselIndex = foundIdx >= 0 ? foundIdx : 0;
+                View.updateCarouselSlides();
+                View.toggleElement('color-selector-fullscreen', true);
+            },
+            closeColorSelector: () => View.toggleElement('color-selector-fullscreen', false),
+            slideColorBy: (delta) => {
+                const track = Utils.$('cs-track');
+                if (!track) return;
+                track.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+                track.style.transform = delta > 0 ? 'translateX(-66.6667%)' : 'translateX(0%)';
+                setTimeout(() => {
+                    track.style.transition = 'none';
+                    State.carouselIndex = (State.carouselIndex + delta + APP_COLORS.length) % APP_COLORS.length;
+                    View.updateCarouselSlides();
+                    track.style.transform = 'translateX(-33.3333%)';
+                }, 285);
+            },
+            applySelectedCarouselColor: async () => {
+                if (!State.selectedMember) return View.showToast('メンバーを選択してください');
+                const chosen = APP_COLORS[((State.carouselIndex % APP_COLORS.length) + APP_COLORS.length) % APP_COLORS.length];
+                State.memberThemes[State.selectedMember] = chosen.hex;
+                View.applyTheme(chosen.hex);
+                Controller.closeColorSelector();
+                View.showToast(`COLOR: ${chosen.name}`);
+                await FirebaseManager.saveMeta();
+            },
+            resetThemeColor: async () => {
+                if (!State.selectedMember) return View.showToast('メンバーを選択してください');
+                delete State.memberThemes[State.selectedMember];
+                State.saveMetaToLocal();
+                View.applyTheme(APP_COLORS[0].hex);
+                View.showToast('RESET TO DEFAULT');
+                await FirebaseManager.saveMeta();
+            },
+
+            // Sync ID Management
+            copyFamilyId: async () => {
+                const ok = await Utils.copyToClipboard(State.familyId);
+                View.showToast(ok ? `COPIED: ${State.familyId}` : 'COPY FAILED');
+            },
+            applyFamilyId: () => {
+                const raw = (Utils.$('input-family-id')?.value || '').trim().toUpperCase();
+                if (!raw) return View.showToast('SYNC IDを入力してください');
+                State.updateFamilyId(raw);
+                State.loadMetaFromLocal();
+                View.applyTheme(State.getMemberTheme(State.selectedMember));
+                View.renderBaseTimeButtons();
+                if (Utils.$('modal-current-id')) Utils.$('modal-current-id').textContent = State.familyId;
+                State.loadPlansFromLocal();
+                FirebaseManager.subscribe();
+                if (Utils.$('input-family-id')) Utils.$('input-family-id').value = '';
+                Controller.closeBottomSheet('sync-sheet', 'sync-sheet-overlay');
+                View.showToast(`SYNCED: ${raw}`);
+            },
+
+            // Tabs & Input Handling
+            switchTab: (tabName) => {
+                State.activeTab = tabName;
+                const tabs = ['today', 'input', 'tomorrow'];
+                tabs.forEach(t => {
+                    View.toggleElement(`view-${t}`, t === tabName);
+                    const navEl = Utils.$(`nav-${t}`);
+                    if (navEl) {
+                        navEl.classList.toggle('theme-text', t === tabName);
+                        navEl.classList.toggle('text-gray-400', t !== tabName);
+                    }
+                });
+                const indicator = Utils.$('nav-indicator');
+                if (indicator) indicator.style.transform = `translateX(${tabs.indexOf(tabName) * 100}%)`;
+            },
+            editPlanForDay: (dayKey) => {
+                Controller.setTargetDay(dayKey);
+                Controller.switchTab('input');
+            },
+            setTargetDay: (dayKey) => {
+                State.targetDay = dayKey;
+                const activeClasses = 'flex-1 py-4 flex items-center justify-center rounded-xl border-2 theme-border theme-bg shadow-sm transition-all';
+                const inactiveClasses = 'flex-1 py-4 flex items-center justify-center rounded-xl border-2 border-gray-200 bg-white text-gray-400 hover:bg-gray-50 transition-all';
+                
+                if (Utils.$('btn-day-today')) Utils.$('btn-day-today').className = dayKey === 'today' ? activeClasses : inactiveClasses;
+                if (Utils.$('btn-day-tomorrow')) Utils.$('btn-day-tomorrow').className = dayKey === 'tomorrow' ? activeClasses : inactiveClasses;
+                View.updatePreviewText();
+            },
+            setTime: (timeStr) => {
+                State.inputTime = timeStr;
+                View.updateInputTimeDisplay();
+            },
+            setBento: (needs) => {
+                State.needsBento = needs;
+                const activeClasses = 'flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 theme-border theme-bg shadow-sm transition-all';
+                const inactiveClasses = 'flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-gray-200 bg-white text-gray-400 hover:bg-gray-50 transition-all';
+                
+                if (Utils.$('btn-bento-yes')) Utils.$('btn-bento-yes').className = needs ? activeClasses : inactiveClasses;
+                if (Utils.$('btn-bento-no')) Utils.$('btn-bento-no').className = !needs ? activeClasses : inactiveClasses;
+                View.updatePreviewText();
+            },
+            saveAndSync: async () => {
+                if (!State.selectedMember) {
+                    Controller.openUserSelectModal();
+                    return View.showToast('メンバーを選択してください');
+                }
+                if (!State.inputTime) return View.showToast('帰宅時間を入力してください');
+
+                const now = new Date();
+                const planData = {
+                    returnTime: State.inputTime,
+                    needsBento: State.needsBento,
+                    memo: (Utils.$('memo')?.value || '').trim(),
+                    updatedTime: `${Utils.pad2(now.getHours())}:${Utils.pad2(now.getMinutes())}`
+                };
+
+                await FirebaseManager.savePlan(State.targetDay, State.selectedMember, planData);
+                View.showToast('SAVED & SYNCED!');
+                Controller.switchTab(State.targetDay);
+            },
+            copyText: async () => {
+                const text = Utils.$('previewText')?.textContent || '';
+                const ok = await Utils.copyToClipboard(text);
+                View.showToast(ok ? 'COPIED TO CLIPBOARD!' : 'COPY FAILED');
+            },
+            sendToLine: () => {
+                const text = Utils.$('previewText')?.textContent || '';
+                window.open(`https://line.me/R/share?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+            }
+        };
+
+        /**
+         * ==========================================
+         * 9. Gestures & Interactions
+         * ==========================================
+         */
+        const Gestures = {
+            setupBottomSheetDrag: (sheetId, overlayId, handleId) => {
+                const sheet = Utils.$(sheetId);
+                const handle = Utils.$(handleId);
+                if (!sheet || !handle) return;
+
+                let startY = 0, currentY = 0, dragging = false;
+                
+                const onStart = (y) => { dragging = true; startY = y; currentY = 0; sheet.style.transition = 'none'; };
+                const onMove = (y) => {
+                    if (!dragging) return;
+                    const delta = y - startY;
+                    if (delta > 0) { currentY = delta; sheet.style.transform = `translateY(${delta}px)`; }
+                };
+                const onEnd = () => {
+                    if (!dragging) return;
+                    dragging = false;
+                    sheet.style.transition = '';
+                    if (currentY > 90) Controller.closeBottomSheet(sheetId, overlayId);
+                    else sheet.style.transform = '';
+                };
+
+                handle.addEventListener('touchstart', (e) => onStart(e.touches[0].clientY), { passive: true });
+                handle.addEventListener('touchmove', (e) => onMove(e.touches[0].clientY), { passive: true });
+                handle.addEventListener('touchend', onEnd);
+                handle.addEventListener('mousedown', (e) => onStart(e.clientY));
+                window.addEventListener('mousemove', (e) => onMove(e.clientY));
+                window.addEventListener('mouseup', onEnd);
+            },
+            setupColorCarouselSwipe: () => {
+                const track = Utils.$('cs-track');
+                if (!track) return;
+
+                let startX = 0, deltaX = 0, dragging = false;
+
+                const onStart = (x) => { dragging = true; startX = x; deltaX = 0; track.style.transition = 'none'; };
+                const onMove = (x) => {
+                    if (!dragging) return;
+                    deltaX = x - startX;
+                    track.style.transform = `translateX(${-track.offsetWidth / 3 + deltaX}px)`;
+                };
+                const onEnd = () => {
+                    if (!dragging) return;
+                    dragging = false;
+                    if (deltaX < -55) Controller.slideColorBy(1);
+                    else if (deltaX > 55) Controller.slideColorBy(-1);
+                    else {
+                        track.style.transition = 'transform 0.25s ease-out';
+                        track.style.transform = 'translateX(-33.3333%)';
+                    }
+                };
+
+                track.addEventListener('touchstart', (e) => onStart(e.touches[0].clientX), { passive: true });
+                track.addEventListener('touchmove', (e) => onMove(e.touches[0].clientX), { passive: true });
+                track.addEventListener('touchend', onEnd);
+                track.addEventListener('mousedown', (e) => onStart(e.clientX));
+                window.addEventListener('mousemove', (e) => onMove(e.clientX));
+                window.addEventListener('mouseup', onEnd);
+            }
+        };
+
+        /**
+         * ==========================================
+         * 10. Initialization & Global Export
+         * ==========================================
+         */
+        window.App = {
+            openSidebar: Controller.openSidebar,
+            closeSidebar: Controller.closeSidebar,
+            openSyncSheet: Controller.openSyncSheet,
+            closeSyncSheet: Controller.closeSyncSheet,
+            openDesignSheet: Controller.openDesignSheet,
+            closeDesignSheet: Controller.closeDesignSheet,
+            openBaseTimeSheet: Controller.openBaseTimeSheet,
+            closeBaseTimeSheet: Controller.closeBaseTimeSheet,
+            saveBaseTimes: Controller.saveBaseTimes,
+            resetBaseTimes: Controller.resetBaseTimes,
+            openTimePicker: TimePicker.open,
+            closeTimePicker: () => Controller.closeBottomSheet('time-picker-sheet', 'time-picker-overlay'),
+            confirmTimePicker: TimePicker.confirm,
+            openUserSelectModal: Controller.openUserSelectModal,
+            selectUser: Controller.selectUser,
+            toggleAddMemberForm: Controller.toggleAddMemberForm,
+            confirmAddMember: Controller.confirmAddMember,
+            openRenameModal: Controller.openRenameModal,
+            closeRenameModal: Controller.closeRenameModal,
+            confirmRenameAccount: Controller.confirmRenameAccount,
+            openDeleteConfirmModal: Controller.openDeleteConfirmModal,
+            closeDeleteConfirmModal: Controller.closeDeleteConfirmModal,
+            executeDeleteAccount: Controller.executeDeleteAccount,
+            logoutUser: Controller.logoutUser,
+            openColorSelector: Controller.openColorSelector,
+            closeColorSelector: Controller.closeColorSelector,
+            slideColorBy: Controller.slideColorBy,
+            applySelectedCarouselColor: Controller.applySelectedCarouselColor,
+            resetThemeColor: Controller.resetThemeColor,
+            copyFamilyId: Controller.copyFamilyId,
+            applyFamilyId: Controller.applyFamilyId,
+            switchTab: Controller.switchTab,
+            editPlanForDay: Controller.editPlanForDay,
+            setTargetDay: Controller.setTargetDay,
+            setTime: Controller.setTime,
+            setBento: Controller.setBento,
+            saveAndSync: Controller.saveAndSync,
+            copyText: Controller.copyText,
+            sendToLine: Controller.sendToLine,
+            updatePreview: View.updatePreviewText
+        };
+
+        const init = () => {
+            State.loadMetaFromLocal();
+            State.loadPlansFromLocal();
+
+            View.applyTheme(APP_COLORS[0].hex);
+            View.updateClock();
+            setInterval(View.updateClock, 1000);
+
+            if (Utils.$('modal-current-id')) Utils.$('modal-current-id').textContent = State.familyId;
+            
+            View.renderMemberButtons();
+            View.renderBaseTimeButtons();
+            View.renderAllPlans();
+            View.updateInputTimeDisplay();
+
+            Gestures.setupBottomSheetDrag('sync-sheet', 'sync-sheet-overlay', 'sync-sheet-handle');
+            Gestures.setupBottomSheetDrag('design-sheet', 'design-sheet-overlay', 'design-sheet-handle');
+            Gestures.setupBottomSheetDrag('time-picker-sheet', 'time-picker-overlay', 'time-picker-handle');
+            Gestures.setupColorCarouselSwipe();
+
+            FirebaseManager.init();
+        };
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+    </script>
+</body>
+</html>  

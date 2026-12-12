@@ -130,12 +130,12 @@
                 <!-- Option 2: Join Existing -->
                 <div class="space-y-2">
                     <label for="setup-family-id" class="block text-[10px] font-bold text-gray-400 tracking-widest">JOIN EXISTING SYNC</label>
-                    <div class="flex gap-2">
+                    <div class="flex items-stretch gap-2 w-full">
                         <input type="text" id="setup-family-id" maxlength="12" placeholder="SYNC ID (例: 4829)"
                                onkeydown="if(event.key==='Enter'){event.preventDefault();App.joinExistingFamilySync();}"
-                               class="flex-1 px-3.5 py-3 text-sm font-black tracking-widest uppercase bg-[#F4F4F0] text-[#192841] border-2 border-gray-200 rounded-xl focus:outline-none theme-focus-border">
+                               class="min-w-0 flex-1 px-3.5 py-3 text-base font-black tracking-widest uppercase bg-[#F4F4F0] text-[#192841] border-2 border-gray-200 rounded-xl focus:outline-none theme-focus-border">
                         <button type="button" onclick="App.joinExistingFamilySync()"
-                                class="px-5 py-3 bg-white border-2 theme-border theme-text hover:bg-gray-50 text-xs font-black tracking-widest rounded-xl active:scale-95 transition-all">
+                                class="shrink-0 whitespace-nowrap px-5 py-3 bg-white border-2 theme-border theme-text hover:bg-gray-50 text-xs font-black tracking-widest rounded-xl flex items-center justify-center active:scale-95 transition-all">
                             JOIN
                         </button>
                     </div>
@@ -167,12 +167,12 @@
                     </button>
                     <div id="add-member-form" class="hidden space-y-2.5 bg-[#F4F4F0] p-3.5 rounded-xl border border-gray-200">
                         <label for="new-member-name" class="block text-[10px] font-bold text-gray-500 tracking-widest">NEW MEMBER NAME</label>
-                        <div class="flex gap-2">
+                        <div class="flex items-stretch gap-2 w-full">
                             <input type="text" id="new-member-name" maxlength="10" placeholder="名前を入力"
                                    onkeydown="if(event.key==='Enter'){event.preventDefault();App.confirmAddMember();}"
-                                   class="flex-1 px-3 py-2 text-sm font-bold text-[#192841] bg-white border-2 border-gray-200 rounded-lg focus:outline-none theme-focus-border">
+                                   class="min-w-0 flex-1 px-3 py-2.5 text-base font-bold text-[#192841] bg-white border-2 border-gray-200 rounded-lg focus:outline-none theme-focus-border">
                             <button type="button" onclick="App.confirmAddMember()"
-                                    class="px-4 py-2 theme-bg text-xs font-bold tracking-widest rounded-lg active:scale-95 transition-all">
+                                    class="shrink-0 whitespace-nowrap px-4 py-2.5 theme-bg text-xs font-bold tracking-widest rounded-lg flex items-center justify-center active:scale-95 transition-all">
                                 追加
                             </button>
                         </div>
@@ -317,11 +317,11 @@
             </div>
             <div class="pb-2">
                 <label for="input-family-id" class="block text-[10px] font-bold text-gray-500 tracking-widest mb-1.5">JOIN WITH ID</label>
-                <div class="flex gap-2">
+                <div class="flex items-stretch gap-2 w-full">
                     <input type="text" id="input-family-id" maxlength="12" placeholder="例: 4829"
                            onkeydown="if(event.key==='Enter'){event.preventDefault();App.applyFamilyId();}"
-                           class="flex-1 px-3 py-2.5 text-base font-bold tracking-widest uppercase bg-white border-2 border-gray-200 rounded-xl focus:outline-none theme-focus-border">
-                    <button type="button" onclick="App.applyFamilyId()" class="px-5 py-2.5 bg-white border-2 theme-border theme-text hover:bg-gray-50 text-xs font-black tracking-widest rounded-xl active:scale-95 transition-all">SYNC</button>
+                           class="min-w-0 flex-1 px-3 py-2.5 text-base font-bold tracking-widest uppercase bg-white border-2 border-gray-200 rounded-xl focus:outline-none theme-focus-border">
+                    <button type="button" onclick="App.applyFamilyId()" class="shrink-0 whitespace-nowrap px-5 py-2.5 bg-white border-2 theme-border theme-text hover:bg-gray-50 text-xs font-black tracking-widest rounded-xl flex items-center justify-center active:scale-95 transition-all">SYNC</button>
                 </div>
             </div>
         </div>
@@ -622,10 +622,10 @@
                     <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
                         <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-3">TARGET DAY</div>
                         <div class="flex gap-3">
-                            <button type="button" id="btn-day-today" onclick="App.setTargetDay('today')" class="flex-1 py-4 flex items-center justify-center rounded-xl border-2 theme-border theme-bg shadow-sm transition-all">
+                            <button type="button" id="btn-day-today" onclick="App.setTargetDay('today')" class="flex-1 py-4 flex items-center justify-center rounded-xl border-2 transition-all">
                                 <span class="text-sm font-black tracking-widest">TODAY</span>
                             </button>
-                            <button type="button" id="btn-day-tomorrow" onclick="App.setTargetDay('tomorrow')" class="flex-1 py-4 flex items-center justify-center rounded-xl border-2 border-gray-200 bg-white text-gray-400 hover:bg-gray-50 transition-all">
+                            <button type="button" id="btn-day-tomorrow" onclick="App.setTargetDay('tomorrow')" class="flex-1 py-4 flex items-center justify-center rounded-xl border-2 transition-all">
                                 <span class="text-sm font-black tracking-widest">TOMORROW</span>
                             </button>
                         </div>
@@ -651,10 +651,10 @@
                     <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
                         <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-3">BENTO</div>
                         <div class="flex gap-3">
-                            <button type="button" id="btn-bento-yes" onclick="App.setBento(true)" class="flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 theme-border theme-bg shadow-sm transition-all">
+                            <button type="button" id="btn-bento-yes" onclick="App.setBento(true)" class="flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 transition-all">
                                 <span class="text-base font-black tracking-widest">YES</span><span class="text-xs font-bold">いる</span>
                             </button>
-                            <button type="button" id="btn-bento-no" onclick="App.setBento(false)" class="flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-gray-200 bg-white text-gray-400 hover:bg-gray-50 transition-all">
+                            <button type="button" id="btn-bento-no" onclick="App.setBento(false)" class="flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 transition-all">
                                 <span class="text-base font-black tracking-widest">NO</span><span class="text-xs font-bold">いらない</span>
                             </button>
                         </div>
@@ -709,19 +709,19 @@
         <!-- ========================================== -->
         <!-- BOTTOM NAVIGATION (TAB BAR) -->
         <!-- ========================================== -->
-        <nav class="relative bg-white border-t-2 border-gray-200 grid grid-cols-3 shrink-0 z-10">
+        <nav class="relative bg-white border-t-2 border-gray-200 grid grid-cols-3 shrink-0 z-10 pb-[env(safe-area-inset-bottom)]">
             <!-- Animated Tab Indicator -->
             <div id="nav-indicator" class="absolute top-0 left-0 w-1/3 flex justify-center pointer-events-none transition-transform duration-300 ease-out" style="transform: translateX(100%);">
-                <div class="w-1/3 h-1 theme-bg rounded-b-md"></div>
+                <div class="w-1/3 h-1.5 theme-bg rounded-b-md"></div>
             </div>
 
-            <button type="button" id="nav-today" onclick="App.switchTab('today')" class="py-4 flex items-center justify-center text-gray-400 transition-colors duration-200">
+            <button type="button" id="nav-today" onclick="App.switchTab('today')" class="py-6 flex items-center justify-center text-gray-400 transition-colors duration-200">
                 <span class="text-xs font-black tracking-widest">TODAY</span>
             </button>
-            <button type="button" id="nav-input" onclick="App.switchTab('input')" class="py-4 flex items-center justify-center theme-text transition-colors duration-200">
+            <button type="button" id="nav-input" onclick="App.switchTab('input')" class="py-6 flex items-center justify-center theme-text transition-colors duration-200">
                 <span class="text-xs font-black tracking-widest">INPUT</span>
             </button>
-            <button type="button" id="nav-tomorrow" onclick="App.switchTab('tomorrow')" class="py-4 flex items-center justify-center text-gray-400 transition-colors duration-200">
+            <button type="button" id="nav-tomorrow" onclick="App.switchTab('tomorrow')" class="py-6 flex items-center justify-center text-gray-400 transition-colors duration-200">
                 <span class="text-xs font-black tracking-widest">TOMORROW</span>
             </button>
         </nav>
@@ -794,6 +794,16 @@
          */
         const Utils = {
             $: (id) => document.getElementById(id),
+
+            setText: (id, text) => {
+                const el = Utils.$(id);
+                if (el) el.textContent = text;
+            },
+
+            setValue: (id, val) => {
+                const el = Utils.$(id);
+                if (el) el.value = val;
+            },
 
             pad2: (num) => String(num).padStart(2, '0'),
 
@@ -1121,14 +1131,8 @@
                 const badge = Utils.$('sidebar-push-badge');
                 if (!badge) return;
                 const enabled = State.getCurrentNotifSettings().enabled;
-                badge.textContent = enabled ? 'ON' : 'OFF';
-                if (enabled) {
-                    badge.classList.remove('bg-[#F4F4F0]', 'text-gray-400');
-                    badge.classList.add('theme-bg');
-                } else {
-                    badge.classList.remove('theme-bg');
-                    badge.classList.add('bg-[#F4F4F0]', 'text-gray-400');
-                }
+                Utils.setText('sidebar-push-badge', enabled ? 'ON' : 'OFF');
+                badge.className = `px-2 py-0.5 rounded-md text-[10px] font-black tracking-widest ${enabled ? 'theme-bg' : 'bg-[#F4F4F0] text-gray-400'}`;
             },
 
             sendTestNotification: () => {
@@ -1288,52 +1292,33 @@
                 const bentoStr = planData?.needsBento ? 'お弁当いる' : 'お弁当いらない';
 
                 const iconWrap = Utils.$('push-banner-icon-wrap');
-                const iconNormal = Utils.$('push-banner-icon-normal');
-                const iconUpdate = Utils.$('push-banner-icon-update');
                 const tagEl = Utils.$('push-banner-tag');
                 const timeBadgeEl = Utils.$('push-banner-time-badge');
 
-                if (isSpecial) {
-                    banner.classList.remove('theme-border');
-                    banner.classList.add('border-amber-500', 'ring-4', 'ring-amber-500/20');
-                    if (iconWrap) iconWrap.className = 'w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm animate-pulse';
-                    if (iconNormal) iconNormal.classList.add('hidden');
-                    if (iconUpdate) iconUpdate.classList.remove('hidden');
-                    if (tagEl) {
-                        tagEl.className = 'text-[9px] font-black tracking-[0.2em] text-amber-600';
-                        tagEl.textContent = dayLabel;
-                    }
-                    if (timeBadgeEl) {
-                        timeBadgeEl.className = 'px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[8px] font-black tracking-widest';
-                        timeBadgeEl.textContent = 'UPDATED';
-                    }
-                } else {
-                    banner.classList.remove('border-amber-500', 'ring-4', 'ring-amber-500/20');
-                    banner.classList.add('theme-border');
-                    if (iconWrap) iconWrap.className = 'w-10 h-10 rounded-xl theme-bg flex items-center justify-center shrink-0 shadow-sm transition-colors';
-                    if (iconNormal) iconNormal.classList.remove('hidden');
-                    if (iconUpdate) iconUpdate.classList.add('hidden');
-                    if (tagEl) {
-                        tagEl.className = 'text-[9px] font-black tracking-[0.2em] theme-text';
-                        tagEl.textContent = dayLabel;
-                    }
-                    if (timeBadgeEl) {
-                        timeBadgeEl.className = 'text-[9px] font-bold text-gray-400 tracking-widest';
-                        timeBadgeEl.textContent = 'NOW';
-                    }
+                // Update styling based on urgency (Special vs Normal)
+                banner.className = `modal-surface fixed top-4 left-4 right-4 mx-auto max-w-md bg-[#FCFCFA] border-2 rounded-2xl p-3.5 shadow-2xl z-[85] cursor-pointer transition-all duration-300 translate-y-0 opacity-100 pointer-events-auto flex items-center gap-3.5 ${isSpecial ? 'border-amber-500 ring-4 ring-amber-500/20' : 'theme-border'}`;
+                
+                if (iconWrap) {
+                    iconWrap.className = `w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm transition-colors ${isSpecial ? 'bg-amber-500 text-white animate-pulse' : 'theme-bg'}`;
+                }
+                
+                View.toggleElement('push-banner-icon-normal', !isSpecial);
+                View.toggleElement('push-banner-icon-update', isSpecial);
+
+                if (tagEl) {
+                    tagEl.className = `text-[9px] font-black tracking-[0.2em] ${isSpecial ? 'text-amber-600' : 'theme-text'}`;
+                    tagEl.textContent = dayLabel;
+                }
+                
+                if (timeBadgeEl) {
+                    timeBadgeEl.className = isSpecial 
+                        ? 'px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[8px] font-black tracking-widest'
+                        : 'text-[9px] font-bold text-gray-400 tracking-widest';
+                    timeBadgeEl.textContent = isSpecial ? 'UPDATED' : 'NOW';
                 }
 
-                if (Utils.$('push-banner-title')) {
-                    Utils.$('push-banner-title').textContent = isSpecial
-                        ? `【予定変更】${member} がTODAYを変更しました`
-                        : `${member} が予定を登録しました`;
-                }
-                if (Utils.$('push-banner-body')) {
-                    Utils.$('push-banner-body').textContent = `帰宅 ${timeChangeStr} ・ ${bentoStr}${planData?.memo ? ` ・ ${planData.memo}` : ''}`;
-                }
-
-                banner.classList.remove('-translate-y-32', 'opacity-0', 'pointer-events-none');
-                banner.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+                Utils.setText('push-banner-title', isSpecial ? `【予定変更】${member} がTODAYを変更しました` : `${member} が予定を登録しました`);
+                Utils.setText('push-banner-body', `帰宅 ${timeChangeStr} ・ ${bentoStr}${planData?.memo ? ` ・ ${planData.memo}` : ''}`);
 
                 clearTimeout(PushNotifier.bannerTimer);
                 PushNotifier.bannerTimer = setTimeout(() => {
@@ -1400,7 +1385,6 @@
                 const ctx = canvas.getContext('2d');
                 if (!ctx) return '';
 
-                // Solid full-bleed background for crisp iOS & Android Home Screen icons
                 ctx.fillStyle = bgColor;
                 ctx.fillRect(0, 0, size, size);
 
@@ -1411,45 +1395,45 @@
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
 
-                if (style === 'home') {
-                    // Ultra-simple geometric house outline
-                    ctx.lineWidth = Math.max(2.5, size * 0.085);
-                    ctx.beginPath();
-                    ctx.moveTo(size * 0.24, size * 0.48);
-                    ctx.lineTo(cx, size * 0.25);
-                    ctx.lineTo(size * 0.76, size * 0.48);
-                    ctx.moveTo(size * 0.31, size * 0.44);
-                    ctx.lineTo(size * 0.31, size * 0.74);
-                    ctx.lineTo(size * 0.69, size * 0.74);
-                    ctx.lineTo(size * 0.69, size * 0.44);
-                    ctx.stroke();
-                } else if (style === 'check') {
-                    // Ultra-simple bold checkmark
-                    ctx.lineWidth = Math.max(3, size * 0.1);
-                    ctx.beginPath();
-                    ctx.moveTo(size * 0.28, size * 0.52);
-                    ctx.lineTo(size * 0.44, size * 0.68);
-                    ctx.lineTo(size * 0.73, size * 0.34);
-                    ctx.stroke();
-                } else if (style === 'initial') {
-                    // Ultra-simple single initial typography
-                    const initial = (Array.from((appName || CONFIG.APP_NAME).trim())[0] || 'I').toUpperCase();
-                    ctx.font = `900 ${Math.round(size * 0.48)}px "Zen Kaku Gothic New", sans-serif`;
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(initial, cx, cy + size * 0.03);
-                } else {
-                    // Default 'clock': Ultra-simple minimalist ring + clock hands
-                    ctx.lineWidth = Math.max(2.5, size * 0.08);
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, size * 0.27, 0, Math.PI * 2);
-                    ctx.stroke();
-
-                    ctx.beginPath();
-                    ctx.moveTo(cx, cy - size * 0.13);
-                    ctx.lineTo(cx, cy);
-                    ctx.lineTo(cx + size * 0.1, cy);
-                    ctx.stroke();
+                switch (style) {
+                    case 'home':
+                        ctx.lineWidth = Math.max(2.5, size * 0.085);
+                        ctx.beginPath();
+                        ctx.moveTo(size * 0.24, size * 0.48);
+                        ctx.lineTo(cx, size * 0.25);
+                        ctx.lineTo(size * 0.76, size * 0.48);
+                        ctx.moveTo(size * 0.31, size * 0.44);
+                        ctx.lineTo(size * 0.31, size * 0.74);
+                        ctx.lineTo(size * 0.69, size * 0.74);
+                        ctx.lineTo(size * 0.69, size * 0.44);
+                        ctx.stroke();
+                        break;
+                    case 'check':
+                        ctx.lineWidth = Math.max(3, size * 0.1);
+                        ctx.beginPath();
+                        ctx.moveTo(size * 0.28, size * 0.52);
+                        ctx.lineTo(size * 0.44, size * 0.68);
+                        ctx.lineTo(size * 0.73, size * 0.34);
+                        ctx.stroke();
+                        break;
+                    case 'initial':
+                        const initial = (Array.from((appName || CONFIG.APP_NAME).trim())[0] || 'I').toUpperCase();
+                        ctx.font = `900 ${Math.round(size * 0.48)}px "Zen Kaku Gothic New", sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(initial, cx, cy + size * 0.03);
+                        break;
+                    default: // 'clock'
+                        ctx.lineWidth = Math.max(2.5, size * 0.08);
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, size * 0.27, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.moveTo(cx, cy - size * 0.13);
+                        ctx.lineTo(cx, cy);
+                        ctx.lineTo(cx + size * 0.1, cy);
+                        ctx.stroke();
+                        break;
                 }
 
                 return canvas.toDataURL('image/png');
@@ -1461,22 +1445,22 @@
                     const icon512 = AppIcon.generatePngDataUrl(bgColor, fgColor, 512, style, appName);
                     if (!icon180 || !icon512) return;
 
-                    const touchIcon = Utils.$('app-touch-icon');
-                    const favicon = Utils.$('app-favicon');
+                    ['app-touch-icon', 'app-favicon'].forEach(id => {
+                        const el = Utils.$(id);
+                        if (el) el.href = icon180;
+                    });
+                    
                     const miniIcon = Utils.$('sidebar-app-icon-mini');
-                    const themeMeta = Utils.$('meta-theme-color');
-                    const manifestLink = Utils.$('app-manifest');
-
-                    if (touchIcon) touchIcon.href = icon180;
-                    if (favicon) favicon.href = icon180;
                     if (miniIcon) miniIcon.src = icon180;
+                    
+                    const themeMeta = Utils.$('meta-theme-color');
                     if (themeMeta) themeMeta.setAttribute('content', bgColor);
 
+                    const manifestLink = Utils.$('app-manifest');
                     if (manifestLink) {
-                        const cleanName = CONFIG.APP_NAME;
                         const manifest = {
-                            name: cleanName,
-                            short_name: cleanName,
+                            name: CONFIG.APP_NAME,
+                            short_name: CONFIG.APP_NAME,
                             start_url: '.',
                             display: 'standalone',
                             background_color: bgColor,
@@ -1487,8 +1471,7 @@
                             ]
                         };
                         if (AppIcon.manifestUrl) URL.revokeObjectURL(AppIcon.manifestUrl);
-                        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-                        AppIcon.manifestUrl = URL.createObjectURL(blob);
+                        AppIcon.manifestUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
                         manifestLink.href = AppIcon.manifestUrl;
                     }
                 } catch (_) {}
@@ -1505,14 +1488,13 @@
 
             toggleElement: (id, show) => {
                 const el = Utils.$(id);
-                if (!el) return;
-                el.classList.toggle('hidden', !show);
+                if (el) el.classList.toggle('hidden', !show);
             },
 
             showToast: (message) => {
                 const toast = Utils.$('toast');
                 if (!toast) return;
-                toast.textContent = message;
+                Utils.setText('toast', message);
                 toast.classList.remove('opacity-0', '-translate-y-5');
                 toast.classList.add('opacity-100', 'translate-y-0');
                 clearTimeout(View.toastTimer);
@@ -1525,26 +1507,20 @@
             updateClock: () => {
                 const now = new Date();
                 const days = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-                const timeEl = Utils.$('header-clock-time');
-                const dateEl = Utils.$('header-clock-date');
-                if (timeEl) {
-                    timeEl.textContent = `${Utils.pad2(now.getHours())}:${Utils.pad2(now.getMinutes())}`;
-                }
-                if (dateEl) {
-                    dateEl.textContent = `${now.getFullYear()}/${Utils.pad2(now.getMonth() + 1)}/${Utils.pad2(now.getDate())} ${days[now.getDay()]}`;
-                }
+                Utils.setText('header-clock-time', `${Utils.pad2(now.getHours())}:${Utils.pad2(now.getMinutes())}`);
+                Utils.setText('header-clock-date', `${now.getFullYear()}/${Utils.pad2(now.getMonth() + 1)}/${Utils.pad2(now.getDate())} ${days[now.getDay()]}`);
             },
 
             applyAppInfo: () => {
                 const fixedName = CONFIG.APP_NAME;
                 State.appName = fixedName;
-
                 document.title = fixedName;
+                
                 const appleTitleMeta = Utils.$('meta-apple-title');
                 if (appleTitleMeta) appleTitleMeta.setAttribute('content', fixedName);
 
-                if (Utils.$('sidebar-app-name')) Utils.$('sidebar-app-name').textContent = fixedName;
-                if (Utils.$('setup-app-name')) Utils.$('setup-app-name').textContent = fixedName;
+                Utils.setText('sidebar-app-name', fixedName);
+                Utils.setText('setup-app-name', fixedName);
 
                 const info = Utils.getColorContrastInfo(State.themeHex);
                 AppIcon.update(State.themeHex, info.onPrimary, State.iconStyle, fixedName);
@@ -1553,12 +1529,11 @@
             renderAppInfoPreview: () => {
                 const fixedName = CONFIG.APP_NAME;
                 const info = Utils.getColorContrastInfo(State.themeHex);
-
+                
                 const previewImg = Utils.$('app-info-preview-img');
-                if (previewImg) {
-                    previewImg.src = AppIcon.generatePngDataUrl(State.themeHex, info.onPrimary, 180, State.draftIconStyle, fixedName);
-                }
-                if (Utils.$('app-info-preview-title')) Utils.$('app-info-preview-title').textContent = fixedName;
+                if (previewImg) previewImg.src = AppIcon.generatePngDataUrl(State.themeHex, info.onPrimary, 180, State.draftIconStyle, fixedName);
+                
+                Utils.setText('app-info-preview-title', fixedName);
 
                 const grid = Utils.$('app-icon-style-grid');
                 if (grid) {
@@ -1589,8 +1564,9 @@
                 document.body.classList.toggle('dark-surface', validHex.toUpperCase() === '#FF8000');
 
                 const colorMeta = APP_COLORS.find(c => c.hex.toUpperCase() === validHex.toUpperCase()) || APP_COLORS[0];
-                if (Utils.$('design-current-name')) Utils.$('design-current-name').textContent = colorMeta.name;
-                if (Utils.$('design-current-hex')) Utils.$('design-current-hex').textContent = colorMeta.hex.toUpperCase();
+                Utils.setText('design-current-name', colorMeta.name);
+                Utils.setText('design-current-hex', colorMeta.hex.toUpperCase());
+                
                 PushNotifier.updateBadgeUI();
                 AppIcon.update(validHex, info.onPrimary, State.iconStyle, CONFIG.APP_NAME);
             },
@@ -1647,27 +1623,15 @@
 
             renderNotificationSettings: () => {
                 const settings = State.getCurrentNotifSettings();
-                const accountEl = Utils.$('notif-account-name');
-                if (accountEl) accountEl.textContent = State.selectedMember || 'NOT SELECTED';
+                Utils.setText('notif-account-name', State.selectedMember || 'NOT SELECTED');
 
                 const applySwitchState = (btnEl, isOn, large = false) => {
                     if (!btnEl) return;
                     btnEl.setAttribute('aria-checked', String(isOn));
                     const knob = btnEl.querySelector('span');
-                    if (isOn) {
-                        btnEl.classList.remove('bg-gray-200');
-                        btnEl.classList.add('theme-bg');
-                        if (knob) {
-                            knob.classList.remove('translate-x-0');
-                            knob.classList.add(large ? 'translate-x-6' : 'translate-x-5');
-                        }
-                    } else {
-                        btnEl.classList.remove('theme-bg');
-                        btnEl.classList.add('bg-gray-200');
-                        if (knob) {
-                            knob.classList.remove(large ? 'translate-x-6' : 'translate-x-5');
-                            knob.classList.add('translate-x-0');
-                        }
+                    btnEl.className = `w-${large ? '14' : '12'} h-${large ? '8' : '7'} rounded-full p-1 transition-colors duration-200 flex items-center shrink-0 ${isOn ? 'theme-bg' : 'bg-gray-200'}`;
+                    if (knob) {
+                        knob.className = `w-${large ? '6' : '5'} h-${large ? '6' : '5'} rounded-full bg-white shadow-sm transition-transform duration-200 ${isOn ? (large ? 'translate-x-6' : 'translate-x-5') : 'translate-x-0'}`;
                     }
                 };
 
@@ -1675,17 +1639,11 @@
 
                 const statusEl = Utils.$('notif-permission-status');
                 if (statusEl) {
-                    if (!settings.enabled) {
-                        statusEl.textContent = 'STATUS: OFF';
-                    } else if (!PushNotifier.isSupported()) {
-                        statusEl.textContent = 'STATUS: IN-APP BANNER';
-                    } else if (Notification.permission === 'granted') {
-                        statusEl.textContent = 'STATUS: ON (OS PUSH GRANTED)';
-                    } else if (Notification.permission === 'denied') {
-                        statusEl.textContent = 'STATUS: IN-APP ONLY (OS BLOCKED)';
-                    } else {
-                        statusEl.textContent = 'STATUS: ON';
-                    }
+                    if (!settings.enabled) statusEl.textContent = 'STATUS: OFF';
+                    else if (!PushNotifier.isSupported()) statusEl.textContent = 'STATUS: IN-APP BANNER';
+                    else if (Notification.permission === 'granted') statusEl.textContent = 'STATUS: ON (OS PUSH GRANTED)';
+                    else if (Notification.permission === 'denied') statusEl.textContent = 'STATUS: IN-APP ONLY (OS BLOCKED)';
+                    else statusEl.textContent = 'STATUS: ON';
                 }
 
                 View.toggleElement('notif-test-row', settings.enabled);
@@ -1739,11 +1697,7 @@
                     const safeName = Utils.escapeHtml(member);
                     const encoded = encodeURIComponent(member);
                     const initial = Utils.escapeHtml(Array.from(member)[0] || '?');
-                    const switchBg = isMemberOn ? 'theme-bg' : 'bg-gray-200';
-                    const knobPos = isMemberOn ? 'translate-x-5' : 'translate-x-0';
-                    const statusLabel = isMemberOn ? 'RECEIVE' : 'MUTE';
-                    const statusColor = isMemberOn ? 'theme-text' : 'text-gray-400';
-
+                    
                     return `
                         <div class="p-4 flex items-center justify-between gap-3">
                             <div class="flex items-center gap-3 min-w-0">
@@ -1752,12 +1706,12 @@
                                 </div>
                                 <div class="min-w-0">
                                     <div class="text-sm font-black text-[#192841] truncate">${safeName}</div>
-                                    <div class="text-[9px] font-black tracking-widest ${statusColor}">${statusLabel}</div>
+                                    <div class="text-[9px] font-black tracking-widest ${isMemberOn ? 'theme-text' : 'text-gray-400'}">${isMemberOn ? 'RECEIVE' : 'MUTE'}</div>
                                 </div>
                             </div>
                             <button type="button" onclick="App.toggleNotifMember(decodeURIComponent('${encoded}'))" role="switch" aria-checked="${isMemberOn}"
-                                    class="w-12 h-7 rounded-full ${switchBg} p-1 transition-colors duration-200 flex items-center shrink-0">
-                                <span class="w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${knobPos}"></span>
+                                    class="w-12 h-7 rounded-full ${isMemberOn ? 'theme-bg' : 'bg-gray-200'} p-1 transition-colors duration-200 flex items-center shrink-0">
+                                <span class="w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${isMemberOn ? 'translate-x-5' : 'translate-x-0'}"></span>
                             </button>
                         </div>
                     `;
@@ -1765,14 +1719,11 @@
             },
 
             updateInputTimeDisplay: () => {
-                const textEl = Utils.$('input-time-text');
-                if (textEl) textEl.textContent = State.inputTime || '--:--';
+                Utils.setText('input-time-text', State.inputTime || '--:--');
                 View.updatePreviewText();
             },
 
             updatePreviewText: () => {
-                const previewEl = Utils.$('previewText');
-                if (!previewEl) return;
                 const dayText = State.targetDay === 'tomorrow' ? '明日' : '今日';
                 const memberText = State.selectedMember || '未選択';
                 const timeText = State.inputTime || '--:--';
@@ -1786,12 +1737,11 @@
                     `お弁当：${bentoText}`
                 ];
                 if (memoVal) lines.push(`メモ：${memoVal}`);
-                previewEl.textContent = lines.join('\n');
+                Utils.setText('previewText', lines.join('\n'));
             },
 
             renderPlansForDay: (dayKey) => {
                 const container = Utils.$(`${dayKey}-plans-container`);
-                const updatedLabel = Utils.$(`${dayKey}-updated-at`);
                 if (!container) return;
 
                 const dayPlans = State.plans[dayKey] || {};
@@ -1803,7 +1753,7 @@
                             NO ACCOUNTS
                         </div>
                     `;
-                    if (updatedLabel) updatedLabel.textContent = 'WAITING...';
+                    Utils.setText(`${dayKey}-updated-at`, 'WAITING...');
                     return;
                 }
 
@@ -1812,21 +1762,15 @@
                     const isMe = member === State.selectedMember;
                     const safeName = Utils.escapeHtml(member);
 
-                    if (plan && plan.updatedTime && plan.updatedTime > latestTime) {
+                    if (plan?.updatedTime && plan.updatedTime > latestTime) {
                         latestTime = plan.updatedTime;
                     }
 
-                    const youBadge = isMe
-                        ? `<span class="px-2 py-0.5 rounded-md theme-bg text-[9px] font-black tracking-widest">YOU</span>`
-                        : '';
-                    const updatedBadge = (dayKey === 'today' && plan?.isUpdated)
-                        ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[8px] font-black tracking-widest">UPDATED</span>`
-                        : '';
-                    const editBtn = isMe
-                        ? `<button type="button" onclick="App.editPlanForDay('${dayKey}')" class="px-3 py-1.5 rounded-lg bg-[#F4F4F0] hover:opacity-80 text-[10px] font-black tracking-widest text-[#192841] active:scale-95 transition-all">EDIT PLAN</button>`
-                        : '';
+                    const youBadge = isMe ? `<span class="px-2 py-0.5 rounded-md theme-bg text-[9px] font-black tracking-widest">YOU</span>` : '';
+                    const updatedBadge = (dayKey === 'today' && plan?.isUpdated) ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[8px] font-black tracking-widest">UPDATED</span>` : '';
+                    const editBtn = isMe ? `<button type="button" onclick="App.editPlanForDay('${dayKey}')" class="px-3 py-1.5 rounded-lg bg-[#F4F4F0] hover:opacity-80 text-[10px] font-black tracking-widest text-[#192841] active:scale-95 transition-all">EDIT PLAN</button>` : '';
 
-                    if (!plan || !plan.returnTime) {
+                    if (!plan?.returnTime) {
                         return `
                             <div class="bg-white p-5 rounded-2xl border-2 border-gray-200 flex items-center justify-between gap-3">
                                 <div class="flex items-center gap-2.5 min-w-0">
@@ -1878,9 +1822,7 @@
                 }).join('');
 
                 container.innerHTML = cardsHtml;
-                if (updatedLabel) {
-                    updatedLabel.textContent = latestTime ? `UPDATED ${latestTime}` : 'WAITING...';
-                }
+                Utils.setText(`${dayKey}-updated-at`, latestTime ? `UPDATED ${latestTime}` : 'WAITING...');
             },
 
             renderAllPlans: () => {
@@ -1902,9 +1844,7 @@
                     fs.style.backgroundColor = currColor.hex;
                     fs.style.color = currContrast.onPrimary;
                 }
-                if (Utils.$('cs-counter')) {
-                    Utils.$('cs-counter').textContent = `${currIdx + 1} / ${total}`;
-                }
+                Utils.setText('cs-counter', `${currIdx + 1} / ${total}`);
 
                 const applyBtn = Utils.$('cs-apply-btn');
                 if (applyBtn) {
@@ -1965,17 +1905,13 @@
                     const nearest = Math.max(0, Math.min(count - 1, Math.round(exactIdx)));
                     onSelect(nearest);
 
+                    const baseClass = 'flex items-center justify-center snap-center cursor-pointer transition-all duration-75 text-[#192841]';
                     items.forEach((el, idx) => {
                         const dist = Math.abs(idx - exactIdx);
-                        if (dist < 0.5) {
-                            el.className = 'flex items-center justify-center snap-center cursor-pointer transition-all duration-75 text-[#192841] font-black text-2xl opacity-100';
-                        } else if (dist < 1.5) {
-                            el.className = 'flex items-center justify-center snap-center cursor-pointer transition-all duration-75 text-[#192841] font-bold text-base opacity-50';
-                        } else if (dist < 2.5) {
-                            el.className = 'flex items-center justify-center snap-center cursor-pointer transition-all duration-75 text-[#192841] font-medium text-sm opacity-25';
-                        } else {
-                            el.className = 'flex items-center justify-center snap-center cursor-pointer transition-all duration-75 text-[#192841] font-normal text-xs opacity-15';
-                        }
+                        if (dist < 0.5) el.className = `${baseClass} font-black text-2xl opacity-100`;
+                        else if (dist < 1.5) el.className = `${baseClass} font-bold text-base opacity-50`;
+                        else if (dist < 2.5) el.className = `${baseClass} font-medium text-sm opacity-25`;
+                        else el.className = `${baseClass} font-normal text-xs opacity-15`;
                     });
                 };
 
@@ -1995,7 +1931,6 @@
                     wheel._scrollToIndex(current + delta, true);
                 };
 
-                // Click item to center & mouse drag support for desktop
                 let isDragging = false;
                 let startY = 0;
                 let startScrollTop = 0;
@@ -2021,8 +1956,7 @@
                     if (!isDragging) return;
                     isDragging = false;
                     wheel.style.scrollSnapType = 'y mandatory';
-                    const targetIdx = Math.round(wheel.scrollTop / itemH);
-                    wheel._scrollToIndex(targetIdx, true);
+                    wheel._scrollToIndex(Math.round(wheel.scrollTop / itemH), true);
                 };
 
                 window.addEventListener('mousemove', onMouseMove);
@@ -2049,10 +1983,7 @@
                 TimePicker.selectedHour = parsed.hour;
                 TimePicker.selectedMinute = parsed.minute;
 
-                const titleEl = Utils.$('time-picker-title');
-                if (titleEl) {
-                    titleEl.textContent = mode === 'base' ? `BASE TIME 0${slotIndex + 1}` : 'RETURN TIME';
-                }
+                Utils.setText('time-picker-title', mode === 'base' ? `BASE TIME 0${slotIndex + 1}` : 'RETURN TIME');
 
                 TimePicker.buildWheel('tp-wheel-hour', 24, 'hour', (h) => { TimePicker.selectedHour = h; });
                 TimePicker.buildWheel('tp-wheel-minute', 60, 'minute', (m) => { TimePicker.selectedMinute = m; });
@@ -2161,9 +2092,7 @@
                         }
                         if (data.themes && typeof data.themes === 'object') {
                             State.memberThemes = { ...data.themes };
-                            if (State.selectedMember) {
-                                View.applyTheme(State.getMemberTheme(State.selectedMember));
-                            }
+                            if (State.selectedMember) View.applyTheme(State.getMemberTheme(State.selectedMember));
                         }
                         if (data.baseTimes && typeof data.baseTimes === 'object') {
                             State.memberBaseTimes = { ...data.baseTimes };
@@ -2267,7 +2196,7 @@
             openDesignSheet: () => Controller.openBottomSheet('design-sheet', 'design-sheet-overlay'),
             closeDesignSheet: () => Controller.closeBottomSheet('design-sheet', 'design-sheet-overlay'),
 
-            // App Icon Sheet (App Name is fixed and non-editable)
+            // App Icon Sheet
             openAppInfoSheet: () => {
                 State.draftIconStyle = State.iconStyle;
                 View.renderAppInfoPreview();
@@ -2331,12 +2260,11 @@
             // User Management
             syncIdDisplays: () => {
                 const displayId = State.familyId || '----';
-                if (Utils.$('modal-current-id')) Utils.$('modal-current-id').textContent = displayId;
-                if (Utils.$('select-modal-sync-id')) Utils.$('select-modal-sync-id').textContent = displayId;
+                Utils.setText('modal-current-id', displayId);
+                Utils.setText('select-modal-sync-id', displayId);
             },
             openFamilySetupModal: () => {
-                const input = Utils.$('setup-family-id');
-                if (input) input.value = '';
+                Utils.setValue('setup-family-id', '');
                 View.toggleElement('user-select-modal', false);
                 View.toggleElement('family-setup-modal', true);
             },
@@ -2380,7 +2308,7 @@
             },
             selectUser: (memberName) => {
                 State.selectedMember = memberName;
-                if (Utils.$('sidebar-user-name')) Utils.$('sidebar-user-name').textContent = memberName;
+                Utils.setText('sidebar-user-name', memberName);
                 View.applyTheme(State.getMemberTheme(memberName));
                 PushNotifier.updateBadgeUI();
                 View.renderBaseTimeButtons();
@@ -2395,11 +2323,8 @@
             toggleAddMemberForm: (show) => {
                 View.toggleElement('btn-show-add-member', !show);
                 View.toggleElement('add-member-form', show);
-                const input = Utils.$('new-member-name');
-                if (input) {
-                    input.value = '';
-                    if (show) input.focus();
-                }
+                Utils.setValue('new-member-name', '');
+                if (show) Utils.$('new-member-name')?.focus();
             },
             confirmAddMember: async () => {
                 const name = (Utils.$('new-member-name')?.value || '').trim();
@@ -2414,7 +2339,7 @@
             // Account Actions
             openRenameModal: () => {
                 if (!State.selectedMember) return View.showToast('メンバーを選択してください');
-                if (Utils.$('rename-input')) Utils.$('rename-input').value = State.selectedMember;
+                Utils.setValue('rename-input', State.selectedMember);
                 View.toggleElement('rename-modal', true);
             },
             closeRenameModal: () => View.toggleElement('rename-modal', false),
@@ -2459,7 +2384,7 @@
                     await FirebaseManager.saveMeta();
                     
                     State.selectedMember = newName;
-                    if (Utils.$('sidebar-user-name')) Utils.$('sidebar-user-name').textContent = newName;
+                    Utils.setText('sidebar-user-name', newName);
                     View.updatePreviewText();
                 }
                 View.toggleElement('rename-modal', false);
@@ -2467,7 +2392,7 @@
             },
             openDeleteConfirmModal: () => {
                 if (!State.selectedMember) return View.showToast('メンバーを選択してください');
-                if (Utils.$('delete-target-name')) Utils.$('delete-target-name').textContent = State.selectedMember;
+                Utils.setText('delete-target-name', State.selectedMember);
                 View.toggleElement('delete-confirm-modal', true);
             },
             closeDeleteConfirmModal: () => View.toggleElement('delete-confirm-modal', false),
@@ -2475,15 +2400,12 @@
                 const target = State.selectedMember;
                 if (!target) return;
                 
-                const newMembers = State.members.filter(m => m !== target);
-                State.updateMembers(newMembers);
+                State.updateMembers(State.members.filter(m => m !== target));
                 delete State.memberThemes[target];
                 delete State.memberBaseTimes[target];
                 delete State.memberNotifSettings[target];
                 Object.values(State.memberNotifSettings).forEach(cfg => {
-                    if (cfg?.members && Object.prototype.hasOwnProperty.call(cfg.members, target)) {
-                        delete cfg.members[target];
-                    }
+                    if (cfg?.members && Object.prototype.hasOwnProperty.call(cfg.members, target)) delete cfg.members[target];
                 });
 
                 await FirebaseManager.deleteMemberData(target);
@@ -2496,7 +2418,7 @@
             logoutUser: (silent = false) => {
                 Controller.closeSidebar();
                 State.selectedMember = '';
-                if (Utils.$('sidebar-user-name')) Utils.$('sidebar-user-name').textContent = 'NOT SELECTED';
+                Utils.setText('sidebar-user-name', 'NOT SELECTED');
                 View.applyTheme(APP_COLORS[0].hex);
                 PushNotifier.updateBadgeUI();
                 View.renderMemberButtons();
@@ -2522,7 +2444,7 @@
                 const track = Utils.$('cs-track');
                 if (!track) return;
                 track.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
-                track.style.transform = delta > 0 ? 'translateX(-66.6667%)' : 'translateX(0%)';
+                track.style.transform = `translateX(${delta > 0 ? -66.6667 : 0}%)`;
                 setTimeout(() => {
                     track.style.transition = 'none';
                     State.carouselIndex = (State.carouselIndex + delta + APP_COLORS.length) % APP_COLORS.length;
@@ -2563,7 +2485,7 @@
                 Controller.syncIdDisplays();
                 State.loadPlansFromLocal();
                 FirebaseManager.subscribe();
-                if (Utils.$('input-family-id')) Utils.$('input-family-id').value = '';
+                Utils.setValue('input-family-id', '');
                 Controller.closeBottomSheet('sync-sheet', 'sync-sheet-overlay');
                 View.showToast(`SYNCED: ${raw}`);
             },
@@ -2589,11 +2511,10 @@
             },
             setTargetDay: (dayKey) => {
                 State.targetDay = dayKey;
-                const activeClasses = 'flex-1 py-4 flex items-center justify-center rounded-xl border-2 theme-border theme-bg shadow-sm transition-all';
-                const inactiveClasses = 'flex-1 py-4 flex items-center justify-center rounded-xl border-2 border-gray-200 bg-white text-gray-400 hover:bg-gray-50 transition-all';
-                
-                if (Utils.$('btn-day-today')) Utils.$('btn-day-today').className = dayKey === 'today' ? activeClasses : inactiveClasses;
-                if (Utils.$('btn-day-tomorrow')) Utils.$('btn-day-tomorrow').className = dayKey === 'tomorrow' ? activeClasses : inactiveClasses;
+                ['today', 'tomorrow'].forEach(day => {
+                    const btn = Utils.$(`btn-day-${day}`);
+                    if (btn) btn.className = `flex-1 py-4 flex items-center justify-center rounded-xl border-2 transition-all ${day === dayKey ? 'theme-border theme-bg shadow-sm' : 'border-gray-200 bg-white text-gray-400 hover:bg-gray-50'}`;
+                });
                 View.updatePreviewText();
             },
             setTime: (timeStr) => {
@@ -2602,11 +2523,12 @@
             },
             setBento: (needs) => {
                 State.needsBento = needs;
-                const activeClasses = 'flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 theme-border theme-bg shadow-sm transition-all';
-                const inactiveClasses = 'flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-gray-200 bg-white text-gray-400 hover:bg-gray-50 transition-all';
-                
-                if (Utils.$('btn-bento-yes')) Utils.$('btn-bento-yes').className = needs ? activeClasses : inactiveClasses;
-                if (Utils.$('btn-bento-no')) Utils.$('btn-bento-no').className = !needs ? activeClasses : inactiveClasses;
+                const active = 'flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 theme-border theme-bg shadow-sm transition-all';
+                const inactive = 'flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-gray-200 bg-white text-gray-400 hover:bg-gray-50 transition-all';
+                const yesBtn = Utils.$('btn-bento-yes');
+                const noBtn = Utils.$('btn-bento-no');
+                if (yesBtn) yesBtn.className = needs ? active : inactive;
+                if (noBtn) noBtn.className = !needs ? active : inactive;
                 View.updatePreviewText();
             },
             isSaving: false,
@@ -2727,7 +2649,6 @@
                 };
 
                 window.addEventListener('keydown', (e) => {
-                    // 1. Time Picker Sheet Open
                     if (isVisible('time-picker-overlay')) {
                         if (e.key === 'Escape') {
                             e.preventDefault();
@@ -2746,7 +2667,6 @@
                         return;
                     }
 
-                    // 2. Color Selector Fullscreen Open
                     if (isVisible('color-selector-fullscreen')) {
                         if (e.key === 'Escape') {
                             e.preventDefault();
@@ -2764,22 +2684,21 @@
                         return;
                     }
 
-                    // 3. Escape key closes topmost modal/sheet/sidebar
                     if (e.key === 'Escape') {
-                        if (isVisible('delete-confirm-modal')) {
-                            Controller.closeDeleteConfirmModal();
-                        } else if (isVisible('app-info-fullscreen')) {
-                            Controller.closeAppInfoSheet();
-                        } else if (isVisible('notification-settings-fullscreen')) {
-                            Controller.closeNotificationSheet();
-                        } else if (isVisible('base-time-fullscreen')) {
-                            Controller.closeBaseTimeSheet();
-                        } else if (isVisible('sync-sheet-overlay')) {
-                            Controller.closeSyncSheet();
-                        } else if (isVisible('design-sheet-overlay')) {
-                            Controller.closeDesignSheet();
-                        } else if (isVisible('settings-sidebar-overlay')) {
-                            Controller.closeSidebar();
+                        const closeActions = [
+                            { id: 'delete-confirm-modal', action: Controller.closeDeleteConfirmModal },
+                            { id: 'app-info-fullscreen', action: Controller.closeAppInfoSheet },
+                            { id: 'notification-settings-fullscreen', action: Controller.closeNotificationSheet },
+                            { id: 'base-time-fullscreen', action: Controller.closeBaseTimeSheet },
+                            { id: 'sync-sheet-overlay', action: Controller.closeSyncSheet },
+                            { id: 'design-sheet-overlay', action: Controller.closeDesignSheet },
+                            { id: 'settings-sidebar-overlay', action: Controller.closeSidebar }
+                        ];
+                        for (const { id, action } of closeActions) {
+                            if (isVisible(id)) {
+                                action();
+                                break;
+                            }
                         }
                     }
                 });
@@ -2873,9 +2792,7 @@
                 View.toggleElement('family-setup-modal', true);
             } else {
                 View.renderMemberButtons();
-                if (State.members.length === 0) {
-                    Controller.toggleAddMemberForm(true);
-                }
+                if (State.members.length === 0) Controller.toggleAddMemberForm(true);
             }
             View.renderBaseTimeButtons();
             View.renderAllPlans();

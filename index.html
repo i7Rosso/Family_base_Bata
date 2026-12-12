@@ -3,7 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>帰宅連絡 | DAILY REPORT</title>
+    <title>INAGAKI FAMILY Messenger</title>
+
+    <!-- Home Screen / PWA Meta & Icons -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" id="meta-apple-title" content="INAGAKI FAMILY Messenger">
+    <meta name="theme-color" id="meta-theme-color" content="#192841">
+    <link id="app-favicon" rel="icon" type="image/png" href="">
+    <link id="app-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
+    <link id="app-manifest" rel="manifest" href="">
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -95,11 +105,55 @@
         <!-- MODALS & OVERLAYS -->
         <!-- ========================================== -->
 
+        <!-- 0. Initial Family Sync Setup Modal (Shown on First Visit) -->
+        <div id="family-setup-modal" class="hidden fixed inset-0 bg-[#192841]/95 z-[55] flex items-center justify-center p-5">
+            <div class="modal-surface bg-[#FCFCFA] w-full max-w-sm rounded-3xl border-2 theme-border p-6 shadow-2xl space-y-5">
+                <div class="text-center border-b border-gray-200 pb-4">
+                    <div id="setup-app-name" class="text-[10px] font-bold tracking-[0.22em] text-gray-400 mb-1">INAGAKI FAMILY Messenger</div>
+                    <h2 class="text-lg font-black tracking-[0.2em] text-[#192841]">FAMILY SYNC</h2>
+                </div>
+
+                <!-- Option 1: Create New -->
+                <div class="space-y-2">
+                    <div class="text-[10px] font-bold text-gray-400 tracking-widest">NEW GROUP</div>
+                    <button type="button" onclick="App.createNewFamilySync()"
+                            class="w-full py-4 theme-bg hover:opacity-90 active:scale-95 font-black text-xs tracking-[0.18em] rounded-xl shadow-sm transition-all">
+                        CREATE NEW SYNC
+                    </button>
+                </div>
+
+                <div class="relative flex items-center justify-center">
+                    <div class="border-t border-gray-200 w-full"></div>
+                    <span class="modal-surface bg-[#FCFCFA] px-3 text-[10px] font-black tracking-widest text-gray-400">OR</span>
+                </div>
+
+                <!-- Option 2: Join Existing -->
+                <div class="space-y-2">
+                    <label for="setup-family-id" class="block text-[10px] font-bold text-gray-400 tracking-widest">JOIN EXISTING SYNC</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="setup-family-id" maxlength="12" placeholder="SYNC ID (例: 4829)"
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();App.joinExistingFamilySync();}"
+                               class="flex-1 px-3.5 py-3 text-sm font-black tracking-widest uppercase bg-[#F4F4F0] text-[#192841] border-2 border-gray-200 rounded-xl focus:outline-none theme-focus-border">
+                        <button type="button" onclick="App.joinExistingFamilySync()"
+                                class="px-5 py-3 bg-white border-2 theme-border theme-text hover:bg-gray-50 text-xs font-black tracking-widest rounded-xl active:scale-95 transition-all">
+                            JOIN
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- 1. User Selection Modal (Shown on Startup) -->
         <div id="user-select-modal" class="fixed inset-0 bg-[#192841]/95 z-50 flex items-center justify-center p-5">
             <div class="modal-surface bg-[#FCFCFA] w-full max-w-sm rounded-3xl border-2 theme-border p-6 shadow-2xl space-y-5">
-                <div class="text-center border-b border-gray-200 pb-4">
+                <div class="text-center border-b border-gray-200 pb-4 space-y-2">
                     <h2 class="text-lg font-black tracking-[0.2em] text-[#192841]">SELECT MEMBER</h2>
+                    <button type="button" onclick="App.openFamilySetupModal()"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4F4F0] border border-gray-200 hover:border-[#192841] text-[10px] font-black tracking-widest text-gray-500 transition-colors">
+                        <span>SYNC ID:</span>
+                        <span id="select-modal-sync-id" class="text-[#192841]">----</span>
+                        <span class="opacity-60">✎</span>
+                    </button>
                 </div>
                 
                 <div id="member-buttons-list" class="grid grid-cols-2 gap-3">
@@ -143,15 +197,18 @@
         <!-- 3. Heads-Up Push Notification Banner -->
         <div id="push-banner" onclick="App.onPushBannerClick()" role="button" tabindex="0"
              class="modal-surface fixed top-4 left-4 right-4 mx-auto max-w-md bg-[#FCFCFA] border-2 theme-border rounded-2xl p-3.5 shadow-2xl z-[85] cursor-pointer transition-all duration-300 -translate-y-32 opacity-0 pointer-events-none flex items-center gap-3.5">
-            <div class="w-10 h-10 rounded-xl theme-bg flex items-center justify-center shrink-0 shadow-sm">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <div id="push-banner-icon-wrap" class="w-10 h-10 rounded-xl theme-bg flex items-center justify-center shrink-0 shadow-sm transition-colors">
+                <svg id="push-banner-icon-normal" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+                <svg id="push-banner-icon-update" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
             </div>
             <div class="flex-1 min-w-0 text-left">
                 <div class="flex items-center justify-between gap-2">
                     <span id="push-banner-tag" class="text-[9px] font-black tracking-[0.2em] theme-text">NEW REPORT</span>
-                    <span class="text-[9px] font-bold text-gray-400 tracking-widest">NOW</span>
+                    <span id="push-banner-time-badge" class="text-[9px] font-bold text-gray-400 tracking-widest">NOW</span>
                 </div>
                 <div id="push-banner-title" class="text-xs font-black text-[#192841] truncate mt-0.5">--</div>
                 <div id="push-banner-body" class="text-[11px] font-medium text-gray-500 truncate">--</div>
@@ -183,11 +240,11 @@
         <aside id="settings-sidebar" class="fixed top-0 left-0 h-full w-72 max-w-[82vw] bg-[#FCFCFA] border-r-2 theme-border z-50 -translate-x-full transition-transform duration-300 ease-out flex flex-col justify-between shadow-2xl">
             <div class="p-5 space-y-6 overflow-y-auto no-scrollbar">
                 <div class="flex items-center justify-between border-b border-gray-200 pb-4">
-                    <div>
-                        <div class="text-[9px] font-bold tracking-[0.2em] text-gray-400">MENU</div>
+                    <div class="min-w-0 pr-2">
+                        <div id="sidebar-app-name" class="text-[9px] font-bold tracking-[0.2em] text-gray-400 truncate">INAGAKI FAMILY Messenger</div>
                         <div class="text-base font-black tracking-wider text-[#192841]">SETTINGS</div>
                     </div>
-                    <button type="button" onclick="App.closeSidebar()" class="px-3 py-1.5 rounded-lg bg-[#F4F4F0] text-gray-500 hover:text-[#192841] font-bold text-[10px] tracking-widest">CLOSE</button>
+                    <button type="button" onclick="App.closeSidebar()" class="px-3 py-1.5 rounded-lg bg-[#F4F4F0] text-gray-500 hover:text-[#192841] font-bold text-[10px] tracking-widest shrink-0">CLOSE</button>
                 </div>
 
                 <button type="button" onclick="App.closeSidebar(); App.openUserSelectModal();" class="w-full bg-[#F4F4F0] hover:opacity-90 p-3.5 rounded-xl border border-gray-200 flex items-center justify-between text-left transition-colors">
@@ -208,13 +265,20 @@
                         <span class="text-xs font-black tracking-wider text-[#192841]">App Design Change</span>
                         <span id="sidebar-color-dot" class="w-4 h-4 rounded-full border border-gray-300 theme-bg"></span>
                     </button>
+                    <button type="button" onclick="App.closeSidebar(); App.openAppInfoSheet();" class="w-full p-3.5 rounded-xl bg-white border-2 border-gray-200 hover:border-[#192841] flex items-center justify-between text-left transition-all active:scale-98">
+                        <span class="text-xs font-black tracking-wider text-[#192841]">App Icon</span>
+                        <img id="sidebar-app-icon-mini" src="" alt="" class="w-5 h-5 rounded-md border border-gray-200 object-cover">
+                    </button>
                     <button type="button" onclick="App.closeSidebar(); App.openBaseTimeSheet();" class="w-full p-3.5 rounded-xl bg-white border-2 border-gray-200 hover:border-[#192841] flex items-center justify-between text-left transition-all active:scale-98">
                         <span class="text-xs font-black tracking-wider text-[#192841]">Set Base Return Time</span>
                         <span class="text-xs font-black text-gray-400">›</span>
                     </button>
-                    <button type="button" onclick="App.togglePushNotification()" class="w-full p-3.5 rounded-xl bg-white border-2 border-gray-200 hover:border-[#192841] flex items-center justify-between text-left transition-all active:scale-98">
-                        <span class="text-xs font-black tracking-wider text-[#192841]">Push Notification</span>
-                        <span id="sidebar-push-badge" class="px-2 py-0.5 rounded-md bg-[#F4F4F0] text-[10px] font-black tracking-widest text-gray-400">OFF</span>
+                    <button type="button" onclick="App.closeSidebar(); App.openNotificationSheet();" class="w-full p-3.5 rounded-xl bg-white border-2 border-gray-200 hover:border-[#192841] flex items-center justify-between text-left transition-all active:scale-98">
+                        <span class="text-xs font-black tracking-wider text-[#192841]">Notification Setting</span>
+                        <div class="flex items-center gap-2">
+                            <span id="sidebar-push-badge" class="px-2 py-0.5 rounded-md bg-[#F4F4F0] text-[10px] font-black tracking-widest text-gray-400">OFF</span>
+                            <span class="text-xs font-black text-gray-400">›</span>
+                        </div>
                     </button>
                 </div>
             </div>
@@ -295,6 +359,47 @@
             </div>
         </div>
 
+        <!-- App Icon Fullscreen Sheet -->
+        <div id="app-info-fullscreen" class="modal-surface fixed inset-0 z-[60] hidden bg-[#FCFCFA] flex flex-col justify-between overflow-hidden">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200 shrink-0">
+                <div>
+                    <div class="text-[10px] font-bold tracking-widest text-gray-400">GENERAL</div>
+                    <h3 class="text-lg font-black text-[#192841]">App Icon</h3>
+                </div>
+                <button type="button" onclick="App.closeAppInfoSheet()" class="px-3.5 py-2 rounded-xl bg-[#F4F4F0] text-gray-500 hover:text-[#192841] font-bold text-xs tracking-widest active:scale-95 transition-all">CLOSE</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-5 space-y-5 no-scrollbar">
+                <div class="max-w-2xl mx-auto w-full space-y-5">
+                    <!-- Live Home Screen Icon Preview -->
+                    <div class="bg-[#F4F4F0] p-5 rounded-2xl border border-gray-200 flex flex-col items-center text-center space-y-2.5">
+                        <div class="text-[9px] font-bold tracking-[0.22em] text-gray-400">HOME SCREEN ICON PREVIEW</div>
+                        <img id="app-info-preview-img" src="" alt="App Icon Preview" class="w-20 h-20 rounded-[22%] shadow-md border border-black/10">
+                        <div id="app-info-preview-title" class="text-xs font-black tracking-wider text-[#192841]">INAGAKI FAMILY Messenger</div>
+                    </div>
+
+                    <!-- Simple Icon Style Selector -->
+                    <div class="space-y-2">
+                        <div class="text-[10px] font-bold tracking-widest text-gray-400 px-1">SIMPLE ICON STYLE</div>
+                        <div id="app-icon-style-grid" class="grid grid-cols-4 gap-2.5">
+                            <!-- Dynamically rendered icon style options -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-5 border-t border-gray-200 shrink-0 bg-white">
+                <div class="max-w-2xl mx-auto w-full space-y-2.5">
+                    <button type="button" onclick="App.saveAppInfo()" class="w-full py-4 theme-bg font-black text-xs tracking-[0.2em] rounded-xl shadow-sm active:scale-95 transition-all">
+                        SAVE ICON
+                    </button>
+                    <button type="button" onclick="App.resetAppInfo()" class="w-full py-3 bg-white border-2 border-gray-200 text-gray-500 hover:text-[#192841] hover:border-[#192841] font-bold text-xs tracking-widest rounded-xl active:scale-95 transition-all">
+                        RESET TO DEFAULT
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- Color Selector Fullscreen -->
         <div id="color-selector-fullscreen" class="fixed inset-0 z-[60] hidden select-none overflow-hidden bg-[#192841]">
             <div class="absolute top-0 left-0 right-0 z-20 p-5 flex items-center justify-between pointer-events-none">
@@ -339,6 +444,111 @@
                 <button type="button" onclick="App.resetBaseTimes()" class="w-full py-3 bg-white border-2 border-gray-200 text-gray-500 hover:text-[#192841] hover:border-[#192841] font-bold text-xs tracking-widest rounded-xl active:scale-95 transition-all">
                     RESET TO DEFAULT
                 </button>
+            </div>
+        </div>
+
+        <!-- Notification Settings Fullscreen Sheet -->
+        <div id="notification-settings-fullscreen" class="modal-surface fixed inset-0 z-[60] hidden bg-[#FCFCFA] flex flex-col justify-between overflow-hidden">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200 shrink-0">
+                <div>
+                    <div class="text-[10px] font-bold tracking-widest text-gray-400">GENERAL</div>
+                    <h3 class="text-lg font-black text-[#192841]">Notification Setting</h3>
+                </div>
+                <button type="button" onclick="App.closeNotificationSheet()" class="px-3.5 py-2 rounded-xl bg-[#F4F4F0] text-gray-500 hover:text-[#192841] font-bold text-xs tracking-widest active:scale-95 transition-all">CLOSE</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-5 space-y-5 no-scrollbar">
+                <div class="max-w-2xl mx-auto w-full space-y-5">
+                    <!-- Current Account Info -->
+                    <div class="bg-[#F4F4F0] px-4 py-3 rounded-xl border border-gray-200 flex items-center justify-between">
+                        <span class="text-[10px] font-bold tracking-widest text-gray-400">ACCOUNT</span>
+                        <span id="notif-account-name" class="text-xs font-black tracking-wider text-[#192841]">--</span>
+                    </div>
+
+                    <!-- Master Toggle -->
+                    <div class="bg-white p-4 rounded-2xl border-2 border-gray-200 space-y-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-xs font-black tracking-wider text-[#192841]">PUSH NOTIFICATION</div>
+                                <div id="notif-permission-status" class="text-[10px] font-bold tracking-widest text-gray-400 mt-0.5">STATUS: OFF</div>
+                            </div>
+                            <button type="button" id="notif-master-toggle" onclick="App.toggleNotifMaster()" role="switch" aria-checked="false"
+                                    class="w-14 h-8 rounded-full bg-gray-200 p-1 transition-colors duration-200 flex items-center shrink-0">
+                                <span id="notif-master-knob" class="w-6 h-6 rounded-full bg-white shadow-sm transition-transform duration-200 translate-x-0"></span>
+                            </button>
+                        </div>
+                        <div id="notif-test-row" class="hidden pt-2 border-t border-gray-100 flex justify-end">
+                            <button type="button" onclick="App.sendTestNotification()"
+                                    class="px-3 py-1.5 rounded-lg bg-[#F4F4F0] hover:opacity-80 text-[10px] font-black tracking-widest text-[#192841] active:scale-95 transition-all">
+                                TEST NOTIFICATION
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Device Push Guide -->
+                    <div id="notif-device-guide" class="bg-[#F4F4F0] p-4 rounded-2xl border border-gray-200 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-black tracking-widest text-[#192841]">MOBILE PUSH GUIDE</span>
+                            <span id="notif-device-badge" class="px-2 py-0.5 rounded bg-white text-[9px] font-black tracking-widest text-gray-500 border border-gray-200">CHECKING</span>
+                        </div>
+                        <p id="notif-device-guide-text" class="text-[11px] text-gray-600 leading-relaxed">
+                            スマホの通知センターやロック画面に表示するには、ブラウザの通知許可をONにしてください。
+                        </p>
+                    </div>
+
+                    <!-- Sub Settings Container (Dimmed when Master is OFF) -->
+                    <div id="notif-sub-settings" class="space-y-5 transition-opacity duration-200">
+                        <!-- Event Types -->
+                        <div class="space-y-2.5">
+                            <div class="text-[10px] font-bold tracking-widest text-gray-400 px-1">NOTIFICATION EVENTS</div>
+                            <div class="bg-white rounded-2xl border-2 border-gray-200 divide-y divide-gray-100 overflow-hidden">
+                                <div class="p-4 flex items-center justify-between gap-3">
+                                    <div>
+                                        <div class="text-xs font-black tracking-wider text-[#192841]">NEW PLAN</div>
+                                        <div class="text-[10px] font-medium text-gray-400 mt-0.5">新規予定登録の通知 (TODAY / TOMORROW)</div>
+                                    </div>
+                                    <button type="button" id="notif-event-newPlan" onclick="App.toggleNotifEvent('newPlan')" role="switch" aria-checked="true"
+                                            class="w-12 h-7 rounded-full theme-bg p-1 transition-colors duration-200 flex items-center shrink-0">
+                                        <span class="w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 translate-x-5"></span>
+                                    </button>
+                                </div>
+                                <div class="p-4 flex items-center justify-between gap-3">
+                                    <div>
+                                        <div class="text-xs font-black tracking-wider text-[#192841]">TODAY PLAN CHANGED</div>
+                                        <div class="text-[10px] font-medium text-gray-400 mt-0.5">TODAYの予定が再変更された時の特別通知</div>
+                                    </div>
+                                    <button type="button" id="notif-event-todayChanged" onclick="App.toggleNotifEvent('todayChanged')" role="switch" aria-checked="true"
+                                            class="w-12 h-7 rounded-full theme-bg p-1 transition-colors duration-200 flex items-center shrink-0">
+                                        <span class="w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 translate-x-5"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Per-Member Individual Toggles -->
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between px-1">
+                                <span class="text-[10px] font-bold tracking-widest text-gray-400">INDIVIDUAL MEMBERS</span>
+                                <div id="notif-member-bulk-actions" class="flex items-center gap-2">
+                                    <button type="button" onclick="App.setAllNotifMembers(true)" class="text-[10px] font-black tracking-widest theme-text hover:opacity-75">ALL ON</button>
+                                    <span class="text-gray-300 text-[10px]">|</span>
+                                    <button type="button" onclick="App.setAllNotifMembers(false)" class="text-[10px] font-black tracking-widest text-gray-400 hover:text-[#192841]">ALL OFF</button>
+                                </div>
+                            </div>
+                            <div id="notif-members-list" class="bg-white rounded-2xl border-2 border-gray-200 divide-y divide-gray-100 overflow-hidden">
+                                <!-- Dynamically populated per-member toggles -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-5 border-t border-gray-200 shrink-0 bg-white">
+                <div class="max-w-2xl mx-auto w-full">
+                    <button type="button" onclick="App.closeNotificationSheet()" class="w-full py-4 theme-bg font-black text-xs tracking-[0.2em] rounded-xl shadow-sm active:scale-95 transition-all">
+                        DONE
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -530,65 +740,96 @@
          * 1. Configuration & Constants
          * ==========================================
          */
-        const APP_COLORS = [
-            { name: 'POPEYE NAVY',       jp: 'ポパイネイビー',               hex: '#192841' },
-            { name: 'MIDNIGHT SLATE',    jp: 'ミッドナイトスレート',         hex: '#2C2E3C' },
-            { name: 'DEEP PRUSSIAN',     jp: 'ディーププルシアン',           hex: '#1A3654' },
-            { name: 'PASTEL BLUE',       jp: 'パステルブルー',               hex: '#B0D0D3' },
-            { name: 'SLATE TEAL',        jp: 'スレートティール',             hex: '#5E8E86' },
-            { name: 'FOREST GREEN',      jp: 'フォレストグリーン',           hex: '#3F6857' },
-            { name: 'SAGE GREEN',        jp: 'セージグリーン',               hex: '#839880' },
-            { name: 'MINT GREEN',        jp: 'ミントグリーン',               hex: '#A1E2AC' },
-            { name: 'DEEP OLIVE',        jp: 'ディープオリーブ',             hex: '#3D4025' },
-            { name: 'WARM STONE',        jp: 'ウォームストーン',             hex: '#D1CCBC' },
-            { name: 'WARM IVORY',        jp: 'ウォームアイボリー',           hex: '#E2DDCA' },
-            { name: 'LEMON MERINGUE',    jp: 'レモンメレンゲ',               hex: '#F3EEC3' },
-            { name: 'PEACH YELLOW',      jp: 'ピーチイエロー',               hex: '#F7E3AF' },
-            { name: 'MUSTARD GOLD',      jp: 'マスタードゴールド',           hex: '#EABB62' },
-            { name: 'MCLAREN PAPAYA',    jp: 'マクラーレンパパイヤオレンジ', hex: '#FF8000' },
-            { name: 'SAND BEIGE',        jp: 'サンドベージュ',               hex: '#C4A68A' },
-            { name: 'COCOA BROWN',       jp: 'ココアブラウン',               hex: '#6B4A43' },
-            { name: 'TERRACOTTA RED',    jp: 'テラコッタレッド',             hex: '#BA4030' },
-            { name: 'LIGHT SALMON PINK', jp: 'ライトサーモンピンク',         hex: '#F7AF9D' },
-            { name: 'ENGLISH LAVENDER',  jp: 'イングリッシュラベンダー',     hex: '#C08497' },
-            { name: 'BTS PURPLE',        jp: 'BTSパープル',                  hex: '#7B2CBF' }
-        ];
-
         const CONFIG = {
-            DEFAULT_MEMBERS: ['未来', '勇煌', '玖煌', '彩煌'],
-            DEFAULT_BASE_TIMES: ['17:00', '18:00', '19:00', '20:00'],
-            STORAGE_KEYS: {
-                MEMBERS: 'daily_report_members',
-                FAMILY_ID: 'daily_report_family_id',
-                PUSH_ENABLED: 'daily_report_push_enabled'
-            },
-            ANIMATION_DURATION: 300,
             APP_ID: 'daily-report-app',
-            WHEEL_ITEM_HEIGHT: 36
+            APP_NAME: 'INAGAKI FAMILY Messenger',
+            DEFAULT_ICON_STYLE: 'clock',
+            DEFAULT_MEMBERS: [],
+            DEFAULT_BASE_TIMES: ['17:00', '18:00', '19:00', '20:00'],
+            WHEEL_ITEM_HEIGHT: 36,
+            ANIMATION_DURATION: 300,
+            STORAGE_PREFIX: 'daily_report_v3_'
         };
+
+        const ICON_STYLES = [
+            { id: 'clock', label: 'CLOCK' },
+            { id: 'home', label: 'HOME' },
+            { id: 'check', label: 'CHECK' },
+            { id: 'initial', label: 'TEXT' }
+        ];
 
         /**
          * ==========================================
-         * 2. Utility Functions
+         * 2. Color Palette (21 Colors Sorted by Hue)
+         * ==========================================
+         */
+        const APP_COLORS = [
+            { name: 'POPEYE NAVY', jp: 'ポパイネイビー', hex: '#192841' },
+            { name: 'CHARCOAL NAVY', jp: 'チャコールネイビー', hex: '#2C2E3C' },
+            { name: 'MIDNIGHT BLUE', jp: 'ミッドナイトブルー', hex: '#1A3654' },
+            { name: 'PASTEL BLUE', jp: 'パステルブルー', hex: '#B0D0D3' },
+            { name: 'SLATE TEAL', jp: 'スレートティール', hex: '#5E8E86' },
+            { name: 'FOREST GREEN', jp: 'フォレストグリーン', hex: '#3F6857' },
+            { name: 'SAGE GREEN', jp: 'セージグリーン', hex: '#839880' },
+            { name: 'MINT GREEN', jp: 'ミントグリーン', hex: '#A1E2AC' },
+            { name: 'OLIVE DRAB', jp: 'オリーブドラブ', hex: '#3D4025' },
+            { name: 'LEMON MERINGUE', jp: 'レモンメレンゲ', hex: '#F3EEC3' },
+            { name: 'PEACH YELLOW', jp: 'ピーチイエロー', hex: '#F7E3AF' },
+            { name: 'MUSTARD YELLOW', jp: 'マスタードイエロー', hex: '#EABB62' },
+            { name: 'MCLAREN PAPAYA', jp: 'マクラーレンパパイヤオレンジ', hex: '#FF8000' },
+            { name: 'CREAM IVORY', jp: 'クリームアイボリー', hex: '#E2DDCA' },
+            { name: 'WARM GREIGE', jp: 'ウォームグレージュ', hex: '#D1CCBC' },
+            { name: 'SAND BEIGE', jp: 'サンドベージュ', hex: '#C4A68A' },
+            { name: 'ESPRESSO BROWN', jp: 'エスプレッソブラウン', hex: '#6B4A43' },
+            { name: 'TERRACOTTA RED', jp: 'テラコッタレッド', hex: '#BA4030' },
+            { name: 'LIGHT SALMON PINK', jp: 'ライトサーモンピンク', hex: '#F7AF9D' },
+            { name: 'ENGLISH LAVENDER', jp: 'イングリッシュラベンダー', hex: '#C08497' },
+            { name: 'BTS PURPLE', jp: 'BTSパープル', hex: '#6F2DA8' }
+        ];
+
+        /**
+         * ==========================================
+         * 3. Utility Helpers
          * ==========================================
          */
         const Utils = {
             $: (id) => document.getElementById(id),
-            generateRandomId: () => String(Math.floor(1000 + Math.random() * 9000)),
+
             pad2: (num) => String(num).padStart(2, '0'),
-            escapeHtml: (str) => {
-                if (typeof str !== 'string') return '';
-                return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-            },
-            parseTime: (timeStr, fallbackHour = 18, fallbackMinute = 0) => {
-                if (!timeStr || !timeStr.includes(':')) return { hour: fallbackHour, minute: fallbackMinute };
-                const [h, m] = timeStr.split(':').map(n => parseInt(n, 10));
+
+            escapeHtml: (str) => String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;'),
+
+            getColorContrastInfo: (hex) => {
+                const clean = (hex || '#192841').replace('#', '');
+                const r = parseInt(clean.substring(0, 2), 16) || 0;
+                const g = parseInt(clean.substring(2, 4), 16) || 0;
+                const b = parseInt(clean.substring(4, 6), 16) || 0;
+                const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                const isLight = luminance > 0.62;
                 return {
-                    hour: Number.isFinite(h) && h >= 0 && h <= 23 ? h : fallbackHour,
-                    minute: Number.isFinite(m) && m >= 0 && m <= 59 ? m : fallbackMinute
+                    onPrimary: isLight ? '#192841' : '#FFFFFF',
+                    accentText: isLight ? '#192841' : hex
                 };
             },
+
+            parseTime: (timeStr, defaultHour = 18, defaultMinute = 0) => {
+                if (typeof timeStr === 'string' && /^\d{1,2}:\d{2}$/.test(timeStr)) {
+                    const [h, m] = timeStr.split(':').map(Number);
+                    return {
+                        hour: Math.max(0, Math.min(23, h)),
+                        minute: Math.max(0, Math.min(59, m))
+                    };
+                }
+                return { hour: defaultHour, minute: defaultMinute };
+            },
+
             formatTime: (hour, minute) => `${Utils.pad2(hour)}:${Utils.pad2(minute)}`,
+
             copyToClipboard: async (text) => {
                 try {
                     if (navigator.clipboard && window.isSecureContext) {
@@ -596,215 +837,500 @@
                         return true;
                     }
                 } catch (_) {}
-                const textarea = document.createElement('textarea');
-                textarea.value = text;
-                textarea.style.position = 'fixed';
-                textarea.style.opacity = '0';
-                document.body.appendChild(textarea);
-                textarea.select();
-                let success = false;
-                try { success = document.execCommand('copy'); } catch (_) {}
-                document.body.removeChild(textarea);
-                return success;
-            },
-            getColorContrastInfo: (hex) => {
-                const clean = hex.replace('#', '');
-                const r = parseInt(clean.substring(0, 2), 16) || 0;
-                const g = parseInt(clean.substring(2, 4), 16) || 0;
-                const b = parseInt(clean.substring(4, 6), 16) || 0;
-                const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-                const isLight = luminance > 0.62;
-                const isMclaren = hex.toUpperCase() === '#FF8000';
-                return {
-                    isLight,
-                    onPrimary: isLight ? '#192841' : '#FFFFFF',
-                    accentText: isMclaren ? '#FF8000' : (isLight ? '#192841' : hex)
-                };
+                try {
+                    const textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    textarea.style.position = 'fixed';
+                    textarea.style.opacity = '0';
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    return ok;
+                } catch (_) {
+                    return false;
+                }
             }
         };
 
         /**
          * ==========================================
-         * 3. Local Storage Wrapper
-         * ==========================================
-         */
-        const Storage = {
-            get: (key, fallback) => {
-                try { const val = localStorage.getItem(key); return val ? JSON.parse(val) : fallback; } 
-                catch { return fallback; }
-            },
-            set: (key, val) => {
-                try { localStorage.setItem(key, JSON.stringify(val)); } 
-                catch {}
-            },
-            getString: (key, fallback) => {
-                try { return localStorage.getItem(key) || fallback; } 
-                catch { return fallback; }
-            },
-            setString: (key, val) => {
-                try { localStorage.setItem(key, val); } 
-                catch {}
-            }
-        };
-
-        /**
-         * ==========================================
-         * 4. Application State Management
+         * 4. Application State & Local Storage
          * ==========================================
          */
         const State = {
+            familyId: '',
+            hasFamilySetup: false,
+            appName: CONFIG.APP_NAME,
+            iconStyle: CONFIG.DEFAULT_ICON_STYLE,
+            draftIconStyle: CONFIG.DEFAULT_ICON_STYLE,
+            members: [...CONFIG.DEFAULT_MEMBERS],
             selectedMember: '',
-            members: Storage.get(CONFIG.STORAGE_KEYS.MEMBERS, CONFIG.DEFAULT_MEMBERS),
-            familyId: Storage.getString(CONFIG.STORAGE_KEYS.FAMILY_ID, Utils.generateRandomId()),
-            pushEnabled: Storage.get(CONFIG.STORAGE_KEYS.PUSH_ENABLED, true),
-            themeHex: APP_COLORS[0].hex,
-            memberThemes: {},
-            memberBaseTimes: {},
-            draftBaseTimes: [...CONFIG.DEFAULT_BASE_TIMES],
-            carouselIndex: 0,
             activeTab: 'input',
             targetDay: 'today',
-            inputTime: '',
+            inputTime: '18:00',
             needsBento: true,
+            themeHex: APP_COLORS[0].hex,
+            carouselIndex: 0,
+            memberThemes: {},
+            memberBaseTimes: {},
+            memberNotifSettings: {},
+            draftBaseTimes: [...CONFIG.DEFAULT_BASE_TIMES],
             plans: { today: {}, tomorrow: {} },
+            pushEnabled: false,
+
+            getStorageKey: (suffix) => `${CONFIG.STORAGE_PREFIX}${State.familyId}_${suffix}`,
+
+            saveAppInfoToLocal: () => {
+                try {
+                    localStorage.setItem(`${CONFIG.STORAGE_PREFIX}app_info`, JSON.stringify({
+                        iconStyle: State.iconStyle
+                    }));
+                } catch (_) {}
+            },
+
+            loadAppInfoFromLocal: () => {
+                State.appName = CONFIG.APP_NAME;
+                try {
+                    const raw = localStorage.getItem(`${CONFIG.STORAGE_PREFIX}app_info`);
+                    if (raw) {
+                        const data = JSON.parse(raw);
+                        State.iconStyle = ICON_STYLES.some(s => s.id === data.iconStyle) ? data.iconStyle : CONFIG.DEFAULT_ICON_STYLE;
+                    }
+                } catch (_) {}
+            },
+
+            getMemberTheme: (member) => (member && State.memberThemes[member]) ? State.memberThemes[member] : APP_COLORS[0].hex,
+
+            getMemberBaseTimes: (member) => {
+                const custom = member && State.memberBaseTimes[member];
+                return Array.isArray(custom) && custom.length === 4 ? [...custom] : [...CONFIG.DEFAULT_BASE_TIMES];
+            },
+
+            getMemberNotifSettings: (member) => {
+                const raw = (member && State.memberNotifSettings[member]) || {};
+                return {
+                    enabled: Boolean(raw.enabled),
+                    newPlan: raw.newPlan !== false,
+                    todayChanged: raw.todayChanged !== false,
+                    members: (raw.members && typeof raw.members === 'object') ? { ...raw.members } : {}
+                };
+            },
+
+            getCurrentNotifSettings: () => {
+                if (State.selectedMember) {
+                    return State.getMemberNotifSettings(State.selectedMember);
+                }
+                return {
+                    enabled: State.pushEnabled,
+                    newPlan: true,
+                    todayChanged: true,
+                    members: {}
+                };
+            },
 
             updateMembers: (newMembers) => {
-                State.members = newMembers;
-                Storage.set(CONFIG.STORAGE_KEYS.MEMBERS, newMembers);
-                Storage.set(`daily_report_members_${State.familyId}`, newMembers);
+                State.members = Array.isArray(newMembers) ? [...newMembers] : [];
+                State.saveMetaToLocal();
             },
+
             updateFamilyId: (newId) => {
-                State.familyId = newId;
-                Storage.setString(CONFIG.STORAGE_KEYS.FAMILY_ID, newId);
+                State.familyId = (newId || '').trim().toUpperCase();
+                State.hasFamilySetup = Boolean(State.familyId);
+                try {
+                    if (State.familyId) {
+                        localStorage.setItem(`${CONFIG.STORAGE_PREFIX}family_id`, State.familyId);
+                    } else {
+                        localStorage.removeItem(`${CONFIG.STORAGE_PREFIX}family_id`);
+                    }
+                } catch (_) {}
             },
-            loadMetaFromLocal: () => {
-                State.memberThemes = Storage.get(`daily_report_themes_${State.familyId}`, {});
-                State.memberBaseTimes = Storage.get(`daily_report_basetimes_${State.familyId}`, {});
-            },
-            saveMetaToLocal: () => {
-                Storage.set(`daily_report_themes_${State.familyId}`, State.memberThemes);
-                Storage.set(`daily_report_basetimes_${State.familyId}`, State.memberBaseTimes);
-            },
-            getMemberTheme: (memberName) => {
-                return (memberName && State.memberThemes[memberName]) ? State.memberThemes[memberName] : APP_COLORS[0].hex;
-            },
-            getMemberBaseTimes: (memberName) => {
-                const saved = memberName ? State.memberBaseTimes[memberName] : null;
-                return (Array.isArray(saved) && saved.length === 4) ? [...saved] : [...CONFIG.DEFAULT_BASE_TIMES];
-            },
-            getPlansCacheKey: (dayKey) => {
-                const now = new Date();
-                if (dayKey === 'tomorrow') now.setDate(now.getDate() + 1);
-                return `daily_report_plans_${State.familyId}_${dayKey}_${now.getFullYear()}${Utils.pad2(now.getMonth() + 1)}${Utils.pad2(now.getDate())}`;
-            },
-            loadPlansFromLocal: () => {
-                State.plans.today = Storage.get(State.getPlansCacheKey('today'), {});
-                State.plans.tomorrow = Storage.get(State.getPlansCacheKey('tomorrow'), {});
-            },
+
             savePlansToLocal: (dayKey) => {
-                Storage.set(State.getPlansCacheKey(dayKey), State.plans[dayKey]);
+                if (!State.familyId) return;
+                try {
+                    localStorage.setItem(
+                        State.getStorageKey(`plans_${dayKey}`),
+                        JSON.stringify(State.plans[dayKey] || {})
+                    );
+                } catch (_) {}
+            },
+
+            loadPlansFromLocal: () => {
+                if (!State.familyId) {
+                    State.plans = { today: {}, tomorrow: {} };
+                    return;
+                }
+                ['today', 'tomorrow'].forEach(dayKey => {
+                    try {
+                        const raw = localStorage.getItem(State.getStorageKey(`plans_${dayKey}`));
+                        State.plans[dayKey] = raw ? JSON.parse(raw) : {};
+                    } catch (_) {
+                        State.plans[dayKey] = {};
+                    }
+                });
+            },
+
+            saveMetaToLocal: () => {
+                try {
+                    localStorage.setItem(State.getStorageKey('meta'), JSON.stringify({
+                        members: State.members,
+                        themes: State.memberThemes,
+                        baseTimes: State.memberBaseTimes,
+                        notifSettings: State.memberNotifSettings
+                    }));
+                } catch (_) {}
+            },
+
+            loadMetaFromLocal: () => {
+                State.loadAppInfoFromLocal();
+                try {
+                    const fid = localStorage.getItem(`${CONFIG.STORAGE_PREFIX}family_id`)
+                        || localStorage.getItem('daily_report_v2_family_id');
+                    if (fid) {
+                        localStorage.setItem(`${CONFIG.STORAGE_PREFIX}family_id`, fid);
+                        State.familyId = fid;
+                        State.hasFamilySetup = true;
+                    } else {
+                        State.familyId = '';
+                        State.hasFamilySetup = false;
+                    }
+
+                    State.pushEnabled = localStorage.getItem(`${CONFIG.STORAGE_PREFIX}push_enabled`) === 'true';
+
+                    const rawMeta = State.familyId ? localStorage.getItem(State.getStorageKey('meta')) : null;
+                    if (rawMeta) {
+                        const meta = JSON.parse(rawMeta);
+                        State.members = Array.isArray(meta.members) ? meta.members : [];
+                        State.memberThemes = meta.themes && typeof meta.themes === 'object' ? meta.themes : {};
+                        State.memberBaseTimes = meta.baseTimes && typeof meta.baseTimes === 'object' ? meta.baseTimes : {};
+                        State.memberNotifSettings = meta.notifSettings && typeof meta.notifSettings === 'object' ? meta.notifSettings : {};
+                    } else {
+                        State.members = [];
+                        State.memberThemes = {};
+                        State.memberBaseTimes = {};
+                        State.memberNotifSettings = {};
+                    }
+                } catch (_) {
+                    State.familyId = State.familyId || '';
+                    State.hasFamilySetup = Boolean(State.familyId);
+                }
             }
         };
 
         /**
          * ==========================================
-         * 4.5. Push Notification & Sound Module
+         * 4.5. Push Notification & Heads-Up Banner
          * ==========================================
          */
         const PushNotifier = {
-            bannerTimer: null,
             pendingTargetTab: 'today',
+            bannerTimer: null,
+            swRegistration: null,
 
             isSupported: () => typeof window !== 'undefined' && 'Notification' in window,
 
-            getEffectiveState: () => {
-                if (!State.pushEnabled) return 'OFF';
-                if (!PushNotifier.isSupported()) return 'IN-APP';
-                if (Notification.permission === 'granted') return 'ON';
-                if (Notification.permission === 'denied') return 'BLOCKED';
-                return 'READY';
+            isStandalonePwa: () => {
+                if (typeof window === 'undefined') return false;
+                return window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator?.standalone === true;
+            },
+
+            getDeviceEnv: () => {
+                if (typeof navigator === 'undefined') return 'desktop';
+                const ua = navigator.userAgent || '';
+                const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                if (isIOS) return PushNotifier.isStandalonePwa() ? 'ios-pwa' : 'ios-browser';
+                if (/Android/i.test(ua)) return 'android';
+                return 'desktop';
+            },
+
+            initServiceWorker: async () => {
+                if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+                try {
+                    const existing = await navigator.serviceWorker.getRegistration();
+                    if (existing) {
+                        PushNotifier.swRegistration = existing;
+                        return;
+                    }
+                    const swCode = `
+                        self.addEventListener('install', (e) => self.skipWaiting());
+                        self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                        self.addEventListener('notificationclick', (e) => {
+                            e.notification.close();
+                            e.waitUntil(
+                                self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+                                    for (const client of clientList) {
+                                        if ('focus' in client) return client.focus();
+                                    }
+                                    if (self.clients.openWindow) return self.clients.openWindow('./');
+                                })
+                            );
+                        });
+                    `;
+                    const blob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(blob);
+                    PushNotifier.swRegistration = await navigator.serviceWorker.register(swUrl);
+                } catch (_) {
+                    try {
+                        PushNotifier.swRegistration = await navigator.serviceWorker.ready;
+                    } catch (__) {}
+                }
+            },
+
+            setBadgeCount: (count) => {
+                try {
+                    if (typeof navigator !== 'undefined' && 'setAppBadge' in navigator) {
+                        if (count > 0) navigator.setAppBadge(count).catch(() => {});
+                        else navigator.clearAppBadge?.().catch(() => {});
+                    }
+                } catch (_) {}
+            },
+
+            showSystemNotification: async (title, options = {}, targetTab = 'today') => {
+                if (!PushNotifier.isSupported() || Notification.permission !== 'granted') return;
+
+                PushNotifier.setBadgeCount(1);
+                const iconHref = Utils.$('app-touch-icon')?.href || undefined;
+                const notifOptions = {
+                    icon: iconHref,
+                    badge: iconHref,
+                    vibrate: [200, 100, 200],
+                    ...options
+                };
+
+                try {
+                    const reg = PushNotifier.swRegistration || (await navigator.serviceWorker?.getRegistration?.());
+                    if (reg && typeof reg.showNotification === 'function') {
+                        await reg.showNotification(title, notifOptions);
+                        return;
+                    }
+                } catch (_) {}
+
+                try {
+                    const notif = new Notification(title, notifOptions);
+                    notif.onclick = () => {
+                        window.focus();
+                        PushNotifier.setBadgeCount(0);
+                        Controller.switchTab(targetTab);
+                        notif.close();
+                    };
+                } catch (_) {}
             },
 
             updateBadgeUI: () => {
                 const badge = Utils.$('sidebar-push-badge');
                 if (!badge) return;
-                const status = PushNotifier.getEffectiveState();
-                badge.textContent = status;
-                if (status === 'ON' || status === 'IN-APP') {
-                    badge.className = 'px-2 py-0.5 rounded-md theme-bg text-[10px] font-black tracking-widest';
+                const enabled = State.getCurrentNotifSettings().enabled;
+                badge.textContent = enabled ? 'ON' : 'OFF';
+                if (enabled) {
+                    badge.classList.remove('bg-[#F4F4F0]', 'text-gray-400');
+                    badge.classList.add('theme-bg');
                 } else {
-                    badge.className = 'px-2 py-0.5 rounded-md bg-[#F4F4F0] text-[10px] font-black tracking-widest text-gray-400';
+                    badge.classList.remove('theme-bg');
+                    badge.classList.add('bg-[#F4F4F0]', 'text-gray-400');
                 }
+            },
+
+            sendTestNotification: () => {
+                const sender = State.members.find(m => m !== State.selectedMember) || State.selectedMember || 'TEST';
+                const now = new Date();
+                const sampleTime = `${Utils.pad2(now.getHours())}:${Utils.pad2(now.getMinutes())}`;
+                const sampleData = {
+                    returnTime: sampleTime,
+                    needsBento: true,
+                    memo: 'テスト通知です'
+                };
+                PushNotifier.playChime();
+                PushNotifier.showHeadsUpBanner('today', sender, sampleData, { isSpecialUpdate: false });
+                PushNotifier.showSystemNotification(`【テスト通知】${sender}`, {
+                    body: `帰宅時間：${sampleTime} / お弁当：いる\nスマホの通知表示テストです`,
+                    tag: 'test-notification'
+                }, 'today');
+            },
+
+            shouldNotify: (dayKey, senderMember, isTodayReUpdate) => {
+                const settings = State.getCurrentNotifSettings();
+                if (!settings.enabled) return false;
+                if (senderMember && settings.members && settings.members[senderMember] === false) return false;
+                if (isTodayReUpdate && settings.todayChanged === false) return false;
+                if (!isTodayReUpdate && settings.newPlan === false) return false;
+                return true;
             },
 
             requestPermission: async (silent = false) => {
                 if (!PushNotifier.isSupported()) {
-                    State.pushEnabled = true;
-                    Storage.set(CONFIG.STORAGE_KEYS.PUSH_ENABLED, true);
-                    PushNotifier.updateBadgeUI();
-                    if (!silent) View.showToast('IN-APP NOTIFICATION ON');
-                    return true;
+                    if (!silent) View.showToast('IN-APP NOTIFICATION ENABLED');
+                    return false;
+                }
+                if (Notification.permission === 'granted') return true;
+                if (Notification.permission === 'denied') {
+                    if (!silent) View.showToast('ブラウザの通知設定がブロックされています');
+                    return false;
                 }
                 try {
-                    let perm = Notification.permission;
-                    if (perm === 'default') {
-                        perm = await Notification.requestPermission();
-                    }
-                    if (perm === 'granted') {
-                        State.pushEnabled = true;
-                        Storage.set(CONFIG.STORAGE_KEYS.PUSH_ENABLED, true);
-                        PushNotifier.updateBadgeUI();
-                        if (!silent) View.showToast('PUSH NOTIFICATION ON');
-                        return true;
-                    } else if (perm === 'denied') {
-                        PushNotifier.updateBadgeUI();
-                        if (!silent) View.showToast('ブラウザ設定で通知を許可してください');
-                        return false;
-                    }
+                    const res = await Notification.requestPermission();
+                    return res === 'granted';
+                } catch (_) {
+                    return false;
+                }
+            },
+
+            ensureMemberSettingsEntry: () => {
+                if (!State.selectedMember) return null;
+                if (!State.memberNotifSettings[State.selectedMember]) {
+                    State.memberNotifSettings[State.selectedMember] = State.getMemberNotifSettings(State.selectedMember);
+                }
+                return State.memberNotifSettings[State.selectedMember];
+            },
+
+            toggleMaster: async () => {
+                const entry = PushNotifier.ensureMemberSettingsEntry();
+                if (!entry) return View.showToast('メンバーを選択してください');
+
+                entry.enabled = !entry.enabled;
+                State.pushEnabled = entry.enabled;
+                try {
+                    localStorage.setItem(`${CONFIG.STORAGE_PREFIX}push_enabled`, String(entry.enabled));
                 } catch (_) {}
+
+                if (entry.enabled) {
+                    await PushNotifier.requestPermission(false);
+                    View.showToast('PUSH NOTIFICATION: ON');
+                } else {
+                    View.showToast('PUSH NOTIFICATION: OFF');
+                }
                 PushNotifier.updateBadgeUI();
-                return false;
+                View.renderNotificationSettings();
+                await FirebaseManager.saveMeta();
             },
 
-            toggle: async () => {
-                if (State.pushEnabled && (!PushNotifier.isSupported() || Notification.permission === 'granted')) {
-                    State.pushEnabled = false;
-                    Storage.set(CONFIG.STORAGE_KEYS.PUSH_ENABLED, false);
-                    PushNotifier.updateBadgeUI();
-                    View.showToast('PUSH NOTIFICATION OFF');
-                    return;
-                }
-                const ok = await PushNotifier.requestPermission(false);
-                if (ok) {
-                    PushNotifier.playChime();
-                }
+            toggleEvent: async (eventKey) => {
+                const entry = PushNotifier.ensureMemberSettingsEntry();
+                if (!entry) return;
+                entry[eventKey] = !(entry[eventKey] !== false);
+                View.renderNotificationSettings();
+                await FirebaseManager.saveMeta();
             },
 
-            playChime: async () => {
+            toggleMember: async (targetMember) => {
+                const entry = PushNotifier.ensureMemberSettingsEntry();
+                if (!entry || !targetMember) return;
+                if (!entry.members || typeof entry.members !== 'object') entry.members = {};
+                const currentVal = entry.members[targetMember] !== false;
+                entry.members[targetMember] = !currentVal;
+                View.renderNotificationSettings();
+                await FirebaseManager.saveMeta();
+            },
+
+            setAllMembers: async (enabled) => {
+                const entry = PushNotifier.ensureMemberSettingsEntry();
+                if (!entry) return;
+                if (!entry.members || typeof entry.members !== 'object') entry.members = {};
+                State.members.forEach(m => {
+                    if (m !== State.selectedMember) {
+                        entry.members[m] = enabled;
+                    }
+                });
+                View.renderNotificationSettings();
+                View.showToast(enabled ? 'ALL MEMBERS: ON' : 'ALL MEMBERS: OFF');
+                await FirebaseManager.saveMeta();
+            },
+
+            playChime: () => {
                 try {
                     if (typeof Tone === 'undefined') return;
-                    await Tone.start();
+                    if (Tone.context && Tone.context.state !== 'running') {
+                        Tone.start().catch(() => {});
+                    }
                     const synth = new Tone.Synth({
                         oscillator: { type: 'sine' },
-                        envelope: { attack: 0.02, decay: 0.18, sustain: 0.1, release: 0.5 }
+                        envelope: { attack: 0.01, decay: 0.18, sustain: 0.05, release: 0.3 }
                     }).toDestination();
-                    synth.volume.value = -10;
                     const now = Tone.now();
                     synth.triggerAttackRelease('E5', '16n', now);
-                    synth.triggerAttackRelease('B5', '8n', now + 0.13);
-                    setTimeout(() => { try { synth.dispose(); } catch (_) {} }, 1200);
+                    synth.triggerAttackRelease('B5', '8n', now + 0.12);
                 } catch (_) {}
             },
 
-            showHeadsUpBanner: (dayKey, title, body) => {
+            playSpecialUpdateChime: () => {
+                try {
+                    if (typeof Tone === 'undefined') return;
+                    if (Tone.context && Tone.context.state !== 'running') {
+                        Tone.start().catch(() => {});
+                    }
+                    const synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.22, sustain: 0.08, release: 0.35 }
+                    }).toDestination();
+                    const now = Tone.now();
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.1);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.2);
+                    synth.triggerAttackRelease(['C6', 'E6'], '4n', now + 0.3);
+                } catch (_) {}
+            },
+
+            showHeadsUpBanner: (dayKey, member, planData, options = {}) => {
                 const banner = Utils.$('push-banner');
                 if (!banner) return;
-                PushNotifier.pendingTargetTab = dayKey;
-                if (Utils.$('push-banner-tag')) {
-                    Utils.$('push-banner-tag').textContent = dayKey === 'tomorrow' ? "TOMORROW'S PLAN" : "TODAY'S PLAN";
+
+                const isSpecial = Boolean(options.isSpecialUpdate);
+                const prevTime = options.prevReturnTime || planData?.prevReturnTime;
+
+                PushNotifier.pendingTargetTab = dayKey === 'tomorrow' ? 'tomorrow' : 'today';
+                const dayLabel = isSpecial
+                    ? '⚡ TODAY PLAN CHANGED'
+                    : (dayKey === 'tomorrow' ? "TOMORROW'S PLAN" : "TODAY'S PLAN");
+                const timeStr = planData?.returnTime || '--:--';
+                const timeChangeStr = (isSpecial && prevTime && prevTime !== timeStr)
+                    ? `${prevTime} → ${timeStr}`
+                    : timeStr;
+                const bentoStr = planData?.needsBento ? 'お弁当いる' : 'お弁当いらない';
+
+                const iconWrap = Utils.$('push-banner-icon-wrap');
+                const iconNormal = Utils.$('push-banner-icon-normal');
+                const iconUpdate = Utils.$('push-banner-icon-update');
+                const tagEl = Utils.$('push-banner-tag');
+                const timeBadgeEl = Utils.$('push-banner-time-badge');
+
+                if (isSpecial) {
+                    banner.classList.remove('theme-border');
+                    banner.classList.add('border-amber-500', 'ring-4', 'ring-amber-500/20');
+                    if (iconWrap) iconWrap.className = 'w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm animate-pulse';
+                    if (iconNormal) iconNormal.classList.add('hidden');
+                    if (iconUpdate) iconUpdate.classList.remove('hidden');
+                    if (tagEl) {
+                        tagEl.className = 'text-[9px] font-black tracking-[0.2em] text-amber-600';
+                        tagEl.textContent = dayLabel;
+                    }
+                    if (timeBadgeEl) {
+                        timeBadgeEl.className = 'px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[8px] font-black tracking-widest';
+                        timeBadgeEl.textContent = 'UPDATED';
+                    }
+                } else {
+                    banner.classList.remove('border-amber-500', 'ring-4', 'ring-amber-500/20');
+                    banner.classList.add('theme-border');
+                    if (iconWrap) iconWrap.className = 'w-10 h-10 rounded-xl theme-bg flex items-center justify-center shrink-0 shadow-sm transition-colors';
+                    if (iconNormal) iconNormal.classList.remove('hidden');
+                    if (iconUpdate) iconUpdate.classList.add('hidden');
+                    if (tagEl) {
+                        tagEl.className = 'text-[9px] font-black tracking-[0.2em] theme-text';
+                        tagEl.textContent = dayLabel;
+                    }
+                    if (timeBadgeEl) {
+                        timeBadgeEl.className = 'text-[9px] font-bold text-gray-400 tracking-widest';
+                        timeBadgeEl.textContent = 'NOW';
+                    }
                 }
-                if (Utils.$('push-banner-title')) Utils.$('push-banner-title').textContent = title;
-                if (Utils.$('push-banner-body')) Utils.$('push-banner-body').textContent = body;
+
+                if (Utils.$('push-banner-title')) {
+                    Utils.$('push-banner-title').textContent = isSpecial
+                        ? `【予定変更】${member} がTODAYを変更しました`
+                        : `${member} が予定を登録しました`;
+                }
+                if (Utils.$('push-banner-body')) {
+                    Utils.$('push-banner-body').textContent = `帰宅 ${timeChangeStr} ・ ${bentoStr}${planData?.memo ? ` ・ ${planData.memo}` : ''}`;
+                }
 
                 banner.classList.remove('-translate-y-32', 'opacity-0', 'pointer-events-none');
                 banner.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
@@ -812,7 +1338,7 @@
                 clearTimeout(PushNotifier.bannerTimer);
                 PushNotifier.bannerTimer = setTimeout(() => {
                     PushNotifier.hideHeadsUpBanner();
-                }, 4800);
+                }, isSpecial ? 7000 : 5000);
             },
 
             hideHeadsUpBanner: () => {
@@ -823,31 +1349,149 @@
             },
 
             notifyPlanRegistered: (dayKey, member, planData) => {
-                if (!State.pushEnabled || !planData || !planData.returnTime) return;
-                const dayLabel = dayKey === 'tomorrow' ? '明日' : '今日';
-                const bentoLabel = planData.needsBento ? 'お弁当: いる' : 'お弁当: いらない';
-                const title = `${member}が${dayLabel}の予定を登録しました`;
-                const body = `帰宅 ${planData.returnTime} / ${bentoLabel}${planData.memo ? ` ・ ${planData.memo}` : ''}`;
+                if (!PushNotifier.shouldNotify(dayKey, member, false)) return;
 
-                // 1. In-App Heads-Up Banner & Sound
-                PushNotifier.showHeadsUpBanner(dayKey, title, body);
                 PushNotifier.playChime();
+                PushNotifier.showHeadsUpBanner(dayKey, member, planData, { isSpecialUpdate: false });
 
-                // 2. OS / Browser Native Push Notification
-                if (PushNotifier.isSupported() && Notification.permission === 'granted') {
-                    try {
-                        const notification = new Notification(title, {
-                            body,
-                            tag: `daily-report-${dayKey}-${member}`,
-                            renotify: true
-                        });
-                        notification.onclick = () => {
-                            try { window.focus(); } catch (_) {}
-                            Controller.switchTab(dayKey);
-                            notification.close();
-                        };
-                    } catch (_) {}
+                const dayText = dayKey === 'tomorrow' ? '明日' : '今日';
+                const timeStr = planData?.returnTime || '--:--';
+                const bentoStr = planData?.needsBento ? 'いる' : 'いらない';
+                PushNotifier.showSystemNotification(`【${dayText}の予定】${member}`, {
+                    body: `帰宅時間：${timeStr} / お弁当：${bentoStr}${planData?.memo ? `\nメモ：${planData.memo}` : ''}`,
+                    tag: `plan-${dayKey}-${member}`
+                }, dayKey === 'tomorrow' ? 'tomorrow' : 'today');
+            },
+
+            notifyTodayPlanUpdated: (member, planData, prevPlan) => {
+                if (!PushNotifier.shouldNotify('today', member, true)) return;
+
+                const prevTime = prevPlan?.returnTime || planData?.prevReturnTime;
+                PushNotifier.playSpecialUpdateChime();
+                PushNotifier.showHeadsUpBanner('today', member, planData, {
+                    isSpecialUpdate: true,
+                    prevReturnTime: prevTime
+                });
+
+                const timeStr = planData?.returnTime || '--:--';
+                const timeChangeStr = (prevTime && prevTime !== timeStr) ? `${prevTime} → ${timeStr}` : timeStr;
+                const bentoStr = planData?.needsBento ? 'いる' : 'いらない';
+                PushNotifier.showSystemNotification(`⚡【TODAY予定変更】${member}`, {
+                    body: `今日の予定が再変更されました！\n帰宅時間：${timeChangeStr} / お弁当：${bentoStr}${planData?.memo ? `\nメモ：${planData.memo}` : ''}`,
+                    tag: `today-update-${member}`,
+                    renotify: true,
+                    requireInteraction: true
+                }, 'today');
+            }
+        };
+
+        /**
+         * ==========================================
+         * 4.8. Simple Home Screen & Browser Icon
+         * ==========================================
+         */
+        const AppIcon = {
+            manifestUrl: null,
+
+            generatePngDataUrl: (bgColor, fgColor, size, style = 'clock', appName = CONFIG.APP_NAME) => {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return '';
+
+                // Solid full-bleed background for crisp iOS & Android Home Screen icons
+                ctx.fillStyle = bgColor;
+                ctx.fillRect(0, 0, size, size);
+
+                const cx = size * 0.5;
+                const cy = size * 0.5;
+                ctx.strokeStyle = fgColor;
+                ctx.fillStyle = fgColor;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                if (style === 'home') {
+                    // Ultra-simple geometric house outline
+                    ctx.lineWidth = Math.max(2.5, size * 0.085);
+                    ctx.beginPath();
+                    ctx.moveTo(size * 0.24, size * 0.48);
+                    ctx.lineTo(cx, size * 0.25);
+                    ctx.lineTo(size * 0.76, size * 0.48);
+                    ctx.moveTo(size * 0.31, size * 0.44);
+                    ctx.lineTo(size * 0.31, size * 0.74);
+                    ctx.lineTo(size * 0.69, size * 0.74);
+                    ctx.lineTo(size * 0.69, size * 0.44);
+                    ctx.stroke();
+                } else if (style === 'check') {
+                    // Ultra-simple bold checkmark
+                    ctx.lineWidth = Math.max(3, size * 0.1);
+                    ctx.beginPath();
+                    ctx.moveTo(size * 0.28, size * 0.52);
+                    ctx.lineTo(size * 0.44, size * 0.68);
+                    ctx.lineTo(size * 0.73, size * 0.34);
+                    ctx.stroke();
+                } else if (style === 'initial') {
+                    // Ultra-simple single initial typography
+                    const initial = (Array.from((appName || CONFIG.APP_NAME).trim())[0] || 'I').toUpperCase();
+                    ctx.font = `900 ${Math.round(size * 0.48)}px "Zen Kaku Gothic New", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(initial, cx, cy + size * 0.03);
+                } else {
+                    // Default 'clock': Ultra-simple minimalist ring + clock hands
+                    ctx.lineWidth = Math.max(2.5, size * 0.08);
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, size * 0.27, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy - size * 0.13);
+                    ctx.lineTo(cx, cy);
+                    ctx.lineTo(cx + size * 0.1, cy);
+                    ctx.stroke();
                 }
+
+                return canvas.toDataURL('image/png');
+            },
+
+            update: (bgColor, fgColor, style = State.iconStyle, appName = CONFIG.APP_NAME) => {
+                try {
+                    const icon180 = AppIcon.generatePngDataUrl(bgColor, fgColor, 180, style, appName);
+                    const icon512 = AppIcon.generatePngDataUrl(bgColor, fgColor, 512, style, appName);
+                    if (!icon180 || !icon512) return;
+
+                    const touchIcon = Utils.$('app-touch-icon');
+                    const favicon = Utils.$('app-favicon');
+                    const miniIcon = Utils.$('sidebar-app-icon-mini');
+                    const themeMeta = Utils.$('meta-theme-color');
+                    const manifestLink = Utils.$('app-manifest');
+
+                    if (touchIcon) touchIcon.href = icon180;
+                    if (favicon) favicon.href = icon180;
+                    if (miniIcon) miniIcon.src = icon180;
+                    if (themeMeta) themeMeta.setAttribute('content', bgColor);
+
+                    if (manifestLink) {
+                        const cleanName = CONFIG.APP_NAME;
+                        const manifest = {
+                            name: cleanName,
+                            short_name: cleanName,
+                            start_url: '.',
+                            display: 'standalone',
+                            background_color: bgColor,
+                            theme_color: bgColor,
+                            icons: [
+                                { src: icon180, sizes: '180x180', type: 'image/png' },
+                                { src: icon512, sizes: '512x512', type: 'image/png' }
+                            ]
+                        };
+                        if (AppIcon.manifestUrl) URL.revokeObjectURL(AppIcon.manifestUrl);
+                        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                        AppIcon.manifestUrl = URL.createObjectURL(blob);
+                        manifestLink.href = AppIcon.manifestUrl;
+                    }
+                } catch (_) {}
             }
         };
 
@@ -891,6 +1535,48 @@
                 }
             },
 
+            applyAppInfo: () => {
+                const fixedName = CONFIG.APP_NAME;
+                State.appName = fixedName;
+
+                document.title = fixedName;
+                const appleTitleMeta = Utils.$('meta-apple-title');
+                if (appleTitleMeta) appleTitleMeta.setAttribute('content', fixedName);
+
+                if (Utils.$('sidebar-app-name')) Utils.$('sidebar-app-name').textContent = fixedName;
+                if (Utils.$('setup-app-name')) Utils.$('setup-app-name').textContent = fixedName;
+
+                const info = Utils.getColorContrastInfo(State.themeHex);
+                AppIcon.update(State.themeHex, info.onPrimary, State.iconStyle, fixedName);
+            },
+
+            renderAppInfoPreview: () => {
+                const fixedName = CONFIG.APP_NAME;
+                const info = Utils.getColorContrastInfo(State.themeHex);
+
+                const previewImg = Utils.$('app-info-preview-img');
+                if (previewImg) {
+                    previewImg.src = AppIcon.generatePngDataUrl(State.themeHex, info.onPrimary, 180, State.draftIconStyle, fixedName);
+                }
+                if (Utils.$('app-info-preview-title')) Utils.$('app-info-preview-title').textContent = fixedName;
+
+                const grid = Utils.$('app-icon-style-grid');
+                if (grid) {
+                    grid.innerHTML = ICON_STYLES.map(st => {
+                        const isSelected = State.draftIconStyle === st.id;
+                        const thumbUrl = AppIcon.generatePngDataUrl(State.themeHex, info.onPrimary, 120, st.id, fixedName);
+                        const borderClass = isSelected ? 'theme-border bg-white shadow-sm' : 'border-gray-200 bg-white opacity-70 hover:opacity-100';
+                        return `
+                            <button type="button" onclick="App.selectDraftIconStyle('${st.id}')"
+                                    class="p-2.5 rounded-xl border-2 ${borderClass} flex flex-col items-center gap-1.5 transition-all active:scale-95">
+                                <img src="${thumbUrl}" alt="${st.label}" class="w-10 h-10 rounded-[22%] border border-black/10">
+                                <span class="text-[9px] font-black tracking-widest text-[#192841]">${st.label}</span>
+                            </button>
+                        `;
+                    }).join('');
+                }
+            },
+
             applyTheme: (hex) => {
                 const validHex = hex || APP_COLORS[0].hex;
                 State.themeHex = validHex;
@@ -906,11 +1592,20 @@
                 if (Utils.$('design-current-name')) Utils.$('design-current-name').textContent = colorMeta.name;
                 if (Utils.$('design-current-hex')) Utils.$('design-current-hex').textContent = colorMeta.hex.toUpperCase();
                 PushNotifier.updateBadgeUI();
+                AppIcon.update(validHex, info.onPrimary, State.iconStyle, CONFIG.APP_NAME);
             },
 
             renderMemberButtons: () => {
                 const container = Utils.$('member-buttons-list');
                 if (!container) return;
+                if (State.members.length === 0) {
+                    container.innerHTML = `
+                        <div class="col-span-2 py-4 text-center text-xs font-bold tracking-widest text-gray-400 bg-[#F4F4F0] rounded-xl border border-gray-200">
+                            NO ACCOUNTS
+                        </div>
+                    `;
+                    return;
+                }
                 container.innerHTML = State.members.map(member => {
                     const safeName = Utils.escapeHtml(member);
                     const encoded = encodeURIComponent(member);
@@ -950,6 +1645,125 @@
                 `).join('');
             },
 
+            renderNotificationSettings: () => {
+                const settings = State.getCurrentNotifSettings();
+                const accountEl = Utils.$('notif-account-name');
+                if (accountEl) accountEl.textContent = State.selectedMember || 'NOT SELECTED';
+
+                const applySwitchState = (btnEl, isOn, large = false) => {
+                    if (!btnEl) return;
+                    btnEl.setAttribute('aria-checked', String(isOn));
+                    const knob = btnEl.querySelector('span');
+                    if (isOn) {
+                        btnEl.classList.remove('bg-gray-200');
+                        btnEl.classList.add('theme-bg');
+                        if (knob) {
+                            knob.classList.remove('translate-x-0');
+                            knob.classList.add(large ? 'translate-x-6' : 'translate-x-5');
+                        }
+                    } else {
+                        btnEl.classList.remove('theme-bg');
+                        btnEl.classList.add('bg-gray-200');
+                        if (knob) {
+                            knob.classList.remove(large ? 'translate-x-6' : 'translate-x-5');
+                            knob.classList.add('translate-x-0');
+                        }
+                    }
+                };
+
+                applySwitchState(Utils.$('notif-master-toggle'), settings.enabled, true);
+
+                const statusEl = Utils.$('notif-permission-status');
+                if (statusEl) {
+                    if (!settings.enabled) {
+                        statusEl.textContent = 'STATUS: OFF';
+                    } else if (!PushNotifier.isSupported()) {
+                        statusEl.textContent = 'STATUS: IN-APP BANNER';
+                    } else if (Notification.permission === 'granted') {
+                        statusEl.textContent = 'STATUS: ON (OS PUSH GRANTED)';
+                    } else if (Notification.permission === 'denied') {
+                        statusEl.textContent = 'STATUS: IN-APP ONLY (OS BLOCKED)';
+                    } else {
+                        statusEl.textContent = 'STATUS: ON';
+                    }
+                }
+
+                View.toggleElement('notif-test-row', settings.enabled);
+
+                const deviceBadge = Utils.$('notif-device-badge');
+                const deviceText = Utils.$('notif-device-guide-text');
+                if (deviceBadge && deviceText) {
+                    const env = PushNotifier.getDeviceEnv();
+                    if (env === 'ios-browser') {
+                        deviceBadge.textContent = 'iPhone / iPad';
+                        deviceText.textContent = 'iPhoneのロック画面や通知センターに通知を出すには、Safari下部の共有ボタンから「ホーム画面に追加」をして、追加されたアイコンから開いてください。';
+                    } else if (env === 'ios-pwa') {
+                        deviceBadge.textContent = 'iOS HOME APP';
+                        deviceText.textContent = 'ホーム画面アプリとして動作中です。上のスイッチをONにするとiPhoneの通知センター・ロック画面に通知が届きます。';
+                    } else if (env === 'android') {
+                        deviceBadge.textContent = 'ANDROID';
+                        deviceText.textContent = '上のスイッチをONにして通知を許可すると、スマホの通知バー・ロック画面にシステム通知が表示されます。';
+                    } else {
+                        deviceBadge.textContent = 'DESKTOP / WEB';
+                        deviceText.textContent = 'スマホの通知センターに出すには、スマホのブラウザで開いて通知を許可してください（iPhoneは「ホーム画面に追加」が必要です）。';
+                    }
+                }
+
+                const subContainer = Utils.$('notif-sub-settings');
+                if (subContainer) {
+                    subContainer.classList.toggle('opacity-45', !settings.enabled);
+                    subContainer.classList.toggle('pointer-events-none', !settings.enabled);
+                }
+
+                applySwitchState(Utils.$('notif-event-newPlan'), settings.newPlan, false);
+                applySwitchState(Utils.$('notif-event-todayChanged'), settings.todayChanged, false);
+
+                const membersListEl = Utils.$('notif-members-list');
+                const bulkActionsEl = Utils.$('notif-member-bulk-actions');
+                if (!membersListEl) return;
+
+                const otherMembers = State.members.filter(m => m !== State.selectedMember);
+                if (bulkActionsEl) bulkActionsEl.classList.toggle('hidden', otherMembers.length === 0);
+
+                if (otherMembers.length === 0) {
+                    membersListEl.innerHTML = `
+                        <div class="p-6 text-center text-xs font-bold tracking-widest text-gray-400">
+                            NO OTHER MEMBERS
+                        </div>
+                    `;
+                    return;
+                }
+
+                membersListEl.innerHTML = otherMembers.map(member => {
+                    const isMemberOn = settings.members[member] !== false;
+                    const safeName = Utils.escapeHtml(member);
+                    const encoded = encodeURIComponent(member);
+                    const initial = Utils.escapeHtml(Array.from(member)[0] || '?');
+                    const switchBg = isMemberOn ? 'theme-bg' : 'bg-gray-200';
+                    const knobPos = isMemberOn ? 'translate-x-5' : 'translate-x-0';
+                    const statusLabel = isMemberOn ? 'RECEIVE' : 'MUTE';
+                    const statusColor = isMemberOn ? 'theme-text' : 'text-gray-400';
+
+                    return `
+                        <div class="p-4 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-9 h-9 rounded-xl bg-[#F4F4F0] border border-gray-200 flex items-center justify-center text-xs font-black text-[#192841] shrink-0">
+                                    ${initial}
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-sm font-black text-[#192841] truncate">${safeName}</div>
+                                    <div class="text-[9px] font-black tracking-widest ${statusColor}">${statusLabel}</div>
+                                </div>
+                            </div>
+                            <button type="button" onclick="App.toggleNotifMember(decodeURIComponent('${encoded}'))" role="switch" aria-checked="${isMemberOn}"
+                                    class="w-12 h-7 rounded-full ${switchBg} p-1 transition-colors duration-200 flex items-center shrink-0">
+                                <span class="w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${knobPos}"></span>
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            },
+
             updateInputTimeDisplay: () => {
                 const textEl = Utils.$('input-time-text');
                 if (textEl) textEl.textContent = State.inputTime || '--:--';
@@ -983,6 +1797,16 @@
                 const dayPlans = State.plans[dayKey] || {};
                 let latestTime = '';
 
+                if (State.members.length === 0) {
+                    container.innerHTML = `
+                        <div class="bg-white p-6 rounded-2xl border-2 border-gray-200 text-center text-xs font-black tracking-[0.2em] text-gray-400">
+                            NO ACCOUNTS
+                        </div>
+                    `;
+                    if (updatedLabel) updatedLabel.textContent = 'WAITING...';
+                    return;
+                }
+
                 const cardsHtml = State.members.map(member => {
                     const plan = dayPlans[member];
                     const isMe = member === State.selectedMember;
@@ -994,6 +1818,9 @@
 
                     const youBadge = isMe
                         ? `<span class="px-2 py-0.5 rounded-md theme-bg text-[9px] font-black tracking-widest">YOU</span>`
+                        : '';
+                    const updatedBadge = (dayKey === 'today' && plan?.isUpdated)
+                        ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[8px] font-black tracking-widest">UPDATED</span>`
                         : '';
                     const editBtn = isMe
                         ? `<button type="button" onclick="App.editPlanForDay('${dayKey}')" class="px-3 py-1.5 rounded-lg bg-[#F4F4F0] hover:opacity-80 text-[10px] font-black tracking-widest text-[#192841] active:scale-95 transition-all">EDIT PLAN</button>`
@@ -1028,6 +1855,7 @@
                                 <div class="flex items-center gap-2 min-w-0">
                                     <span class="text-base font-black text-[#192841] truncate">${safeName}</span>
                                     ${youBadge}
+                                    ${updatedBadge}
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0">
                                     ${plan.updatedTime ? `<span class="text-[10px] font-bold tracking-widest text-gray-400">${Utils.escapeHtml(plan.updatedTime)}</span>` : ''}
@@ -1279,7 +2107,7 @@
             subscribe: () => {
                 FirebaseManager.unsubscribers.forEach(unsub => unsub());
                 FirebaseManager.unsubscribers = [];
-                if (!FirebaseManager.db) return;
+                if (!FirebaseManager.db || !State.familyId) return;
 
                 const appId = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : CONFIG.APP_ID;
 
@@ -1287,6 +2115,7 @@
                     const colRef = collection(FirebaseManager.db, 'artifacts', appId, 'public', 'data', `family_${State.familyId}_${dayKey}`);
                     let isInitialSnapshot = true;
                     const unsub = onSnapshot(colRef, (snapshot) => {
+                        const previousDayPlans = { ...(State.plans[dayKey] || {}) };
                         const updated = {};
                         snapshot.forEach(docSnap => { updated[docSnap.id] = docSnap.data(); });
 
@@ -1296,7 +2125,15 @@
                                     const member = change.doc.id;
                                     const data = change.doc.data();
                                     if (member && member !== State.selectedMember) {
-                                        PushNotifier.notifyPlanRegistered(dayKey, member, data);
+                                        const prevPlan = previousDayPlans[member];
+                                        const isTodayReUpdate = dayKey === 'today' && Boolean(
+                                            data?.isUpdated || (change.type === 'modified' && prevPlan?.returnTime)
+                                        );
+                                        if (isTodayReUpdate) {
+                                            PushNotifier.notifyTodayPlanUpdated(member, data, prevPlan);
+                                        } else {
+                                            PushNotifier.notifyPlanRegistered(dayKey, member, data);
+                                        }
                                     }
                                 }
                             });
@@ -1314,9 +2151,12 @@
                 FirebaseManager.unsubscribers.push(onSnapshot(metaDoc, (snap) => {
                     if (snap.exists()) {
                         const data = snap.data();
-                        if (Array.isArray(data.members) && data.members.length > 0) {
+                        if (Array.isArray(data.members)) {
                             State.updateMembers(data.members);
                             View.renderMemberButtons();
+                            if (data.members.length > 0 && !State.selectedMember) {
+                                Controller.toggleAddMemberForm(false);
+                            }
                             View.renderAllPlans();
                         }
                         if (data.themes && typeof data.themes === 'object') {
@@ -1329,21 +2169,36 @@
                             State.memberBaseTimes = { ...data.baseTimes };
                             View.renderBaseTimeButtons();
                         }
+                        if (data.notifSettings && typeof data.notifSettings === 'object') {
+                            State.memberNotifSettings = { ...data.notifSettings };
+                            PushNotifier.updateBadgeUI();
+                            View.renderNotificationSettings();
+                        }
                         State.saveMetaToLocal();
                     }
                 }, err => console.warn(err)));
             },
             savePlan: async (dayKey, member, planData) => {
-                State.plans[dayKey][member] = planData;
+                const prevPlan = State.plans[dayKey]?.[member];
+                const isTodayReUpdate = dayKey === 'today' && Boolean(prevPlan && prevPlan.returnTime);
+                const payload = {
+                    ...planData,
+                    isUpdated: isTodayReUpdate,
+                    prevReturnTime: isTodayReUpdate ? prevPlan.returnTime : null,
+                    updatedTimestamp: Date.now()
+                };
+
+                State.plans[dayKey][member] = payload;
                 State.savePlansToLocal(dayKey);
                 View.renderPlansForDay(dayKey);
                 if (FirebaseManager.db) {
                     try {
                         const appId = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : CONFIG.APP_ID;
                         const planDoc = doc(FirebaseManager.db, 'artifacts', appId, 'public', 'data', `family_${State.familyId}_${dayKey}`, member);
-                        await setDoc(planDoc, planData);
+                        await setDoc(planDoc, payload);
                     } catch (err) { console.warn('Plan sync failed:', err); }
                 }
+                return isTodayReUpdate;
             },
             deleteMemberData: async (member) => {
                 for (const dayKey of ['today', 'tomorrow']) {
@@ -1368,7 +2223,8 @@
                         await setDoc(metaDoc, {
                             members: State.members,
                             themes: State.memberThemes,
-                            baseTimes: State.memberBaseTimes
+                            baseTimes: State.memberBaseTimes,
+                            notifSettings: State.memberNotifSettings
                         });
                     } catch (err) { console.warn('Meta sync failed:', err); }
                 }
@@ -1411,6 +2267,33 @@
             openDesignSheet: () => Controller.openBottomSheet('design-sheet', 'design-sheet-overlay'),
             closeDesignSheet: () => Controller.closeBottomSheet('design-sheet', 'design-sheet-overlay'),
 
+            // App Icon Sheet (App Name is fixed and non-editable)
+            openAppInfoSheet: () => {
+                State.draftIconStyle = State.iconStyle;
+                View.renderAppInfoPreview();
+                View.toggleElement('app-info-fullscreen', true);
+            },
+            closeAppInfoSheet: () => View.toggleElement('app-info-fullscreen', false),
+            selectDraftIconStyle: (styleId) => {
+                State.draftIconStyle = styleId;
+                View.renderAppInfoPreview();
+            },
+            saveAppInfo: () => {
+                State.iconStyle = State.draftIconStyle || CONFIG.DEFAULT_ICON_STYLE;
+                State.saveAppInfoToLocal();
+                View.applyAppInfo();
+                Controller.closeAppInfoSheet();
+                View.showToast('APP ICON SAVED');
+            },
+            resetAppInfo: () => {
+                State.iconStyle = CONFIG.DEFAULT_ICON_STYLE;
+                State.draftIconStyle = CONFIG.DEFAULT_ICON_STYLE;
+                State.saveAppInfoToLocal();
+                View.applyAppInfo();
+                View.renderAppInfoPreview();
+                View.showToast('RESET TO DEFAULT');
+            },
+
             // Base Return Time Sheet
             openBaseTimeSheet: () => {
                 if (!State.selectedMember) return View.showToast('メンバーを選択してください');
@@ -1437,22 +2320,75 @@
                 await FirebaseManager.saveMeta();
             },
 
+            // Notification Settings Sheet
+            openNotificationSheet: () => {
+                if (!State.selectedMember) return View.showToast('メンバーを選択してください');
+                View.renderNotificationSettings();
+                View.toggleElement('notification-settings-fullscreen', true);
+            },
+            closeNotificationSheet: () => View.toggleElement('notification-settings-fullscreen', false),
+
             // User Management
+            syncIdDisplays: () => {
+                const displayId = State.familyId || '----';
+                if (Utils.$('modal-current-id')) Utils.$('modal-current-id').textContent = displayId;
+                if (Utils.$('select-modal-sync-id')) Utils.$('select-modal-sync-id').textContent = displayId;
+            },
+            openFamilySetupModal: () => {
+                const input = Utils.$('setup-family-id');
+                if (input) input.value = '';
+                View.toggleElement('user-select-modal', false);
+                View.toggleElement('family-setup-modal', true);
+            },
+            createNewFamilySync: async () => {
+                const newId = String(Math.floor(1000 + Math.random() * 9000));
+                State.updateFamilyId(newId);
+                State.members = [];
+                State.memberThemes = {};
+                State.memberBaseTimes = {};
+                State.memberNotifSettings = {};
+                State.plans = { today: {}, tomorrow: {} };
+                State.saveMetaToLocal();
+                Controller.syncIdDisplays();
+                FirebaseManager.subscribe();
+                await FirebaseManager.saveMeta();
+
+                View.toggleElement('family-setup-modal', false);
+                Controller.openUserSelectModal();
+                View.showToast(`CREATED SYNC ID: ${newId}`);
+            },
+            joinExistingFamilySync: () => {
+                const raw = (Utils.$('setup-family-id')?.value || '').trim().toUpperCase();
+                if (!raw) return View.showToast('SYNC IDを入力してください');
+
+                State.updateFamilyId(raw);
+                State.loadMetaFromLocal();
+                State.loadPlansFromLocal();
+                Controller.syncIdDisplays();
+                FirebaseManager.subscribe();
+
+                View.toggleElement('family-setup-modal', false);
+                Controller.openUserSelectModal();
+                View.showToast(`JOINED SYNC: ${raw}`);
+            },
             openUserSelectModal: () => {
                 View.applyTheme(APP_COLORS[0].hex);
+                Controller.syncIdDisplays();
                 View.renderMemberButtons();
+                Controller.toggleAddMemberForm(State.members.length === 0);
                 View.toggleElement('user-select-modal', true);
             },
             selectUser: (memberName) => {
                 State.selectedMember = memberName;
                 if (Utils.$('sidebar-user-name')) Utils.$('sidebar-user-name').textContent = memberName;
                 View.applyTheme(State.getMemberTheme(memberName));
+                PushNotifier.updateBadgeUI();
                 View.renderBaseTimeButtons();
                 View.toggleElement('user-select-modal', false);
                 Controller.toggleAddMemberForm(false);
                 View.updatePreviewText();
                 View.renderAllPlans();
-                if (State.pushEnabled && PushNotifier.isSupported() && Notification.permission === 'default') {
+                if (State.getCurrentNotifSettings().enabled && PushNotifier.isSupported() && Notification.permission === 'default') {
                     PushNotifier.requestPermission(true);
                 }
             },
@@ -1501,6 +2437,16 @@
                         State.memberBaseTimes[newName] = State.memberBaseTimes[oldName];
                         delete State.memberBaseTimes[oldName];
                     }
+                    if (State.memberNotifSettings[oldName]) {
+                        State.memberNotifSettings[newName] = State.memberNotifSettings[oldName];
+                        delete State.memberNotifSettings[oldName];
+                    }
+                    Object.values(State.memberNotifSettings).forEach(cfg => {
+                        if (cfg?.members && Object.prototype.hasOwnProperty.call(cfg.members, oldName)) {
+                            cfg.members[newName] = cfg.members[oldName];
+                            delete cfg.members[oldName];
+                        }
+                    });
 
                     for (const dayKey of ['today', 'tomorrow']) {
                         if (State.plans[dayKey]?.[oldName]) {
@@ -1529,11 +2475,16 @@
                 const target = State.selectedMember;
                 if (!target) return;
                 
-                let newMembers = State.members.filter(m => m !== target);
-                if (newMembers.length === 0) newMembers = [...CONFIG.DEFAULT_MEMBERS];
+                const newMembers = State.members.filter(m => m !== target);
                 State.updateMembers(newMembers);
                 delete State.memberThemes[target];
                 delete State.memberBaseTimes[target];
+                delete State.memberNotifSettings[target];
+                Object.values(State.memberNotifSettings).forEach(cfg => {
+                    if (cfg?.members && Object.prototype.hasOwnProperty.call(cfg.members, target)) {
+                        delete cfg.members[target];
+                    }
+                });
 
                 await FirebaseManager.deleteMemberData(target);
                 await FirebaseManager.saveMeta();
@@ -1547,9 +2498,12 @@
                 State.selectedMember = '';
                 if (Utils.$('sidebar-user-name')) Utils.$('sidebar-user-name').textContent = 'NOT SELECTED';
                 View.applyTheme(APP_COLORS[0].hex);
+                PushNotifier.updateBadgeUI();
+                View.renderMemberButtons();
                 View.renderBaseTimeButtons();
                 View.updatePreviewText();
                 View.renderAllPlans();
+                Controller.toggleAddMemberForm(State.members.length === 0);
                 View.toggleElement('user-select-modal', true);
                 if (!silent) View.showToast('LOGGED OUT');
             },
@@ -1606,7 +2560,7 @@
                 State.loadMetaFromLocal();
                 View.applyTheme(State.getMemberTheme(State.selectedMember));
                 View.renderBaseTimeButtons();
-                if (Utils.$('modal-current-id')) Utils.$('modal-current-id').textContent = State.familyId;
+                Controller.syncIdDisplays();
                 State.loadPlansFromLocal();
                 FirebaseManager.subscribe();
                 if (Utils.$('input-family-id')) Utils.$('input-family-id').value = '';
@@ -1678,12 +2632,12 @@
                         updatedTime: `${Utils.pad2(now.getHours())}:${Utils.pad2(now.getMinutes())}`
                     };
 
-                    await Promise.all([
+                    const [isTodayReUpdate] = await Promise.all([
                         FirebaseManager.savePlan(State.targetDay, State.selectedMember, planData),
                         new Promise(resolve => setTimeout(resolve, 450))
                     ]);
 
-                    View.showToast('SAVED!');
+                    View.showToast(isTodayReUpdate ? 'TODAY UPDATED & NOTIFIED!' : 'SAVED!');
                     Controller.switchTab(State.targetDay);
                 } finally {
                     View.toggleElement('loading-overlay', false);
@@ -1814,6 +2768,10 @@
                     if (e.key === 'Escape') {
                         if (isVisible('delete-confirm-modal')) {
                             Controller.closeDeleteConfirmModal();
+                        } else if (isVisible('app-info-fullscreen')) {
+                            Controller.closeAppInfoSheet();
+                        } else if (isVisible('notification-settings-fullscreen')) {
+                            Controller.closeNotificationSheet();
                         } else if (isVisible('base-time-fullscreen')) {
                             Controller.closeBaseTimeSheet();
                         } else if (isVisible('sync-sheet-overlay')) {
@@ -1840,13 +2798,28 @@
             closeSyncSheet: Controller.closeSyncSheet,
             openDesignSheet: Controller.openDesignSheet,
             closeDesignSheet: Controller.closeDesignSheet,
+            openAppInfoSheet: Controller.openAppInfoSheet,
+            closeAppInfoSheet: Controller.closeAppInfoSheet,
+            selectDraftIconStyle: Controller.selectDraftIconStyle,
+            saveAppInfo: Controller.saveAppInfo,
+            resetAppInfo: Controller.resetAppInfo,
             openBaseTimeSheet: Controller.openBaseTimeSheet,
             closeBaseTimeSheet: Controller.closeBaseTimeSheet,
             saveBaseTimes: Controller.saveBaseTimes,
             resetBaseTimes: Controller.resetBaseTimes,
+            openNotificationSheet: Controller.openNotificationSheet,
+            closeNotificationSheet: Controller.closeNotificationSheet,
+            toggleNotifMaster: PushNotifier.toggleMaster,
+            toggleNotifEvent: PushNotifier.toggleEvent,
+            toggleNotifMember: PushNotifier.toggleMember,
+            setAllNotifMembers: PushNotifier.setAllMembers,
+            sendTestNotification: PushNotifier.sendTestNotification,
             openTimePicker: TimePicker.open,
             closeTimePicker: () => Controller.closeBottomSheet('time-picker-sheet', 'time-picker-overlay'),
             confirmTimePicker: TimePicker.confirm,
+            openFamilySetupModal: Controller.openFamilySetupModal,
+            createNewFamilySync: Controller.createNewFamilySync,
+            joinExistingFamilySync: Controller.joinExistingFamilySync,
             openUserSelectModal: Controller.openUserSelectModal,
             selectUser: Controller.selectUser,
             toggleAddMemberForm: Controller.toggleAddMemberForm,
@@ -1874,9 +2847,9 @@
             copyText: Controller.copyText,
             sendToLine: Controller.sendToLine,
             updatePreview: View.updatePreviewText,
-            togglePushNotification: PushNotifier.toggle,
             onPushBannerClick: () => {
                 PushNotifier.hideHeadsUpBanner();
+                PushNotifier.setBadgeCount(0);
                 Controller.switchTab(PushNotifier.pendingTargetTab || 'today');
             }
         };
@@ -1884,15 +2857,26 @@
         const init = () => {
             State.loadMetaFromLocal();
             State.loadPlansFromLocal();
+            PushNotifier.initServiceWorker();
+            PushNotifier.setBadgeCount(0);
 
             View.applyTheme(APP_COLORS[0].hex);
+            View.applyAppInfo();
             PushNotifier.updateBadgeUI();
             View.updateClock();
             setInterval(View.updateClock, 1000);
 
-            if (Utils.$('modal-current-id')) Utils.$('modal-current-id').textContent = State.familyId;
-            
-            View.renderMemberButtons();
+            Controller.syncIdDisplays();
+
+            if (!State.hasFamilySetup) {
+                View.toggleElement('user-select-modal', false);
+                View.toggleElement('family-setup-modal', true);
+            } else {
+                View.renderMemberButtons();
+                if (State.members.length === 0) {
+                    Controller.toggleAddMemberForm(true);
+                }
+            }
             View.renderBaseTimeButtons();
             View.renderAllPlans();
             View.updateInputTimeDisplay();

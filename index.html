@@ -77,15 +77,16 @@
         /* General Utilities */
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        button, [role="button"] { cursor: pointer; }
         input[type="time"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.7; }
     </style>
 </head>
-<body class="min-h-screen flex items-center justify-center sm:p-4">
+<body class="w-full h-[100dvh] overflow-hidden">
 
     <!-- ========================================== -->
     <!-- MAIN APP CONTAINER -->
     <!-- ========================================== -->
-    <main class="app-shell w-full max-w-md h-[100dvh] sm:h-[840px] bg-[#FCFCFA] sm:rounded-3xl sm:border-2 theme-border shadow-xl flex flex-col overflow-hidden relative transition-colors duration-300">
+    <main class="app-shell w-full h-[100dvh] bg-[#FCFCFA] flex flex-col overflow-hidden relative transition-colors duration-300">
 
         <!-- ========================================== -->
         <!-- MODALS & OVERLAYS -->
@@ -111,6 +112,7 @@
                         <label for="new-member-name" class="block text-[10px] font-bold text-gray-500 tracking-widest">NEW MEMBER NAME</label>
                         <div class="flex gap-2">
                             <input type="text" id="new-member-name" maxlength="10" placeholder="名前を入力"
+                                   onkeydown="if(event.key==='Enter'){event.preventDefault();App.confirmAddMember();}"
                                    class="flex-1 px-3 py-2 text-sm font-bold text-[#192841] bg-white border-2 border-gray-200 rounded-lg focus:outline-none theme-focus-border">
                             <button type="button" onclick="App.confirmAddMember()"
                                     class="px-4 py-2 theme-bg text-xs font-bold tracking-widest rounded-lg active:scale-95 transition-all">
@@ -119,6 +121,14 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-[75] hidden flex items-center justify-center p-5 transition-opacity duration-200">
+            <div class="modal-surface bg-[#FCFCFA] px-7 py-6 rounded-3xl border-2 theme-border shadow-2xl flex flex-col items-center gap-3.5">
+                <div class="w-9 h-9 rounded-full border-[3.5px] border-gray-200 animate-spin" style="border-top-color: var(--theme-primary);"></div>
+                <div class="text-xs font-black tracking-[0.22em] text-[#192841]">SAVING...</div>
             </div>
         </div>
 
@@ -195,7 +205,7 @@
 
         <!-- Sync Sheet -->
         <div id="sync-sheet-overlay" onclick="App.closeSyncSheet()" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 transition-opacity duration-300"></div>
-        <div id="sync-sheet" class="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-md bg-[#FCFCFA] rounded-t-3xl border-t-2 border-x-2 theme-border p-6 z-50 translate-y-full transition-transform duration-300 ease-out shadow-2xl space-y-5">
+        <div id="sync-sheet" class="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-lg bg-[#FCFCFA] rounded-t-3xl border-t-2 border-x-2 theme-border p-6 z-50 translate-y-full transition-transform duration-300 ease-out shadow-2xl space-y-5">
             <div id="sync-sheet-handle" class="-mx-6 -mt-6 pt-3 pb-2 px-6 cursor-grab active:cursor-grabbing touch-none select-none">
                 <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto"></div>
             </div>
@@ -219,7 +229,9 @@
             <div class="pb-2">
                 <label for="input-family-id" class="block text-[10px] font-bold text-gray-500 tracking-widest mb-1.5">JOIN WITH ID</label>
                 <div class="flex gap-2">
-                    <input type="text" id="input-family-id" maxlength="12" placeholder="例: 4829" class="flex-1 px-3 py-2.5 text-base font-bold tracking-widest uppercase bg-white border-2 border-gray-200 rounded-xl focus:outline-none theme-focus-border">
+                    <input type="text" id="input-family-id" maxlength="12" placeholder="例: 4829"
+                           onkeydown="if(event.key==='Enter'){event.preventDefault();App.applyFamilyId();}"
+                           class="flex-1 px-3 py-2.5 text-base font-bold tracking-widest uppercase bg-white border-2 border-gray-200 rounded-xl focus:outline-none theme-focus-border">
                     <button type="button" onclick="App.applyFamilyId()" class="px-5 py-2.5 bg-white border-2 theme-border theme-text hover:bg-gray-50 text-xs font-black tracking-widest rounded-xl active:scale-95 transition-all">SYNC</button>
                 </div>
             </div>
@@ -227,7 +239,7 @@
 
         <!-- Design Sheet -->
         <div id="design-sheet-overlay" onclick="App.closeDesignSheet()" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 transition-opacity duration-300"></div>
-        <div id="design-sheet" class="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-md bg-[#FCFCFA] rounded-t-3xl border-t-2 border-x-2 theme-border p-6 z-50 translate-y-full transition-transform duration-300 ease-out shadow-2xl space-y-5">
+        <div id="design-sheet" class="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-lg bg-[#FCFCFA] rounded-t-3xl border-t-2 border-x-2 theme-border p-6 z-50 translate-y-full transition-transform duration-300 ease-out shadow-2xl space-y-5">
             <div id="design-sheet-handle" class="-mx-6 -mt-6 pt-3 pb-2 px-6 cursor-grab active:cursor-grabbing touch-none select-none">
                 <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto"></div>
             </div>
@@ -307,7 +319,7 @@
 
         <!-- Drum-Roll Time Picker Bottom Sheet -->
         <div id="time-picker-overlay" onclick="App.closeTimePicker()" class="fixed inset-0 bg-black/50 z-[65] hidden opacity-0 transition-opacity duration-300"></div>
-        <div id="time-picker-sheet" class="modal-surface fixed bottom-0 left-0 right-0 mx-auto w-full max-w-md bg-white rounded-t-3xl border-t-2 border-x-2 theme-border p-5 z-[70] translate-y-full transition-transform duration-300 ease-out shadow-2xl">
+        <div id="time-picker-sheet" class="modal-surface fixed bottom-0 left-0 right-0 mx-auto w-full max-w-lg bg-white rounded-t-3xl border-t-2 border-x-2 theme-border p-5 z-[70] translate-y-full transition-transform duration-300 ease-out shadow-2xl">
             <div id="time-picker-handle" class="-mx-5 -mt-5 pt-3 pb-2 px-5 cursor-grab active:cursor-grabbing touch-none select-none">
                 <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto"></div>
             </div>
@@ -355,87 +367,106 @@
 
         <!-- Tab 1: TODAY -->
         <section id="view-today" class="app-view-bg hidden flex-1 overflow-y-auto p-5 no-scrollbar bg-[#F4F4F0]">
-            <div class="flex items-center justify-between mb-4 border-b border-gray-300 pb-2">
-                <h2 class="text-[11px] font-bold text-gray-500 tracking-widest">TODAY'S PLAN</h2>
-                <span id="today-updated-at" class="text-[10px] font-bold text-gray-400 tracking-wider">WAITING...</span>
-            </div>
-            <div id="today-plans-container" class="space-y-4">
-                <!-- Dynamically populated -->
+            <div class="max-w-2xl mx-auto w-full">
+                <div class="flex items-center justify-between mb-4 border-b border-gray-300 pb-2">
+                    <h2 class="text-[11px] font-bold text-gray-500 tracking-widest">TODAY'S PLAN</h2>
+                    <span id="today-updated-at" class="text-[10px] font-bold text-gray-400 tracking-wider">WAITING...</span>
+                </div>
+                <div id="today-plans-container" class="space-y-4">
+                    <!-- Dynamically populated -->
+                </div>
             </div>
         </section>
 
         <!-- Tab 2: INPUT (Default) -->
         <section id="view-input" class="app-view-bg flex flex-col flex-1 overflow-hidden bg-[#F4F4F0]">
-            <div class="flex-1 overflow-y-auto p-5 space-y-5 no-scrollbar">
+            <div class="flex-1 overflow-y-auto p-5 no-scrollbar">
+                <div class="max-w-2xl mx-auto w-full space-y-5">
                 
-                <!-- Target Day Selection -->
-                <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
-                    <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-3">TARGET DAY</div>
-                    <div class="flex gap-3">
-                        <button type="button" id="btn-day-today" onclick="App.setTargetDay('today')" class="flex-1 py-4 flex items-center justify-center rounded-xl border-2 theme-border theme-bg shadow-sm transition-all">
-                            <span class="text-sm font-black tracking-widest">TODAY</span>
-                        </button>
-                        <button type="button" id="btn-day-tomorrow" onclick="App.setTargetDay('tomorrow')" class="flex-1 py-4 flex items-center justify-center rounded-xl border-2 border-gray-200 bg-white text-gray-400 hover:bg-gray-50 transition-all">
-                            <span class="text-sm font-black tracking-widest">TOMORROW</span>
-                        </button>
+                    <!-- Target Day Selection -->
+                    <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
+                        <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-3">TARGET DAY</div>
+                        <div class="flex gap-3">
+                            <button type="button" id="btn-day-today" onclick="App.setTargetDay('today')" class="flex-1 py-4 flex items-center justify-center rounded-xl border-2 theme-border theme-bg shadow-sm transition-all">
+                                <span class="text-sm font-black tracking-widest">TODAY</span>
+                            </button>
+                            <button type="button" id="btn-day-tomorrow" onclick="App.setTargetDay('tomorrow')" class="flex-1 py-4 flex items-center justify-center rounded-xl border-2 border-gray-200 bg-white text-gray-400 hover:bg-gray-50 transition-all">
+                                <span class="text-sm font-black tracking-widest">TOMORROW</span>
+                            </button>
+                        </div>
                     </div>
-                </div>
 
-                <!-- Return Time Selection -->
-                <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
-                    <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-2">RETURN TIME</div>
-                    <button type="button" id="input-time-display" onclick="App.openTimePicker('input')" class="w-full text-left text-3xl font-black text-[#192841] bg-[#F4F4F0] border-2 border-gray-200 hover:border-[#192841] rounded-xl px-4 py-3 flex items-center justify-between transition-colors active:scale-[0.99]">
-                        <span id="input-time-text" class="tracking-wider">--:--</span>
-                        <svg class="w-5 h-5 opacity-40" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="9" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
-                        </svg>
-                    </button>
-                    
-                    <div id="base-time-buttons-grid" class="grid grid-cols-4 gap-2 mt-3">
-                        <!-- Dynamically populated 4 base time buttons -->
-                    </div>
-                </div>
-
-                <!-- Bento Selection -->
-                <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
-                    <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-3">BENTO</div>
-                    <div class="flex gap-3">
-                        <button type="button" id="btn-bento-yes" onclick="App.setBento(true)" class="flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 theme-border theme-bg shadow-sm transition-all">
-                            <span class="text-base font-black tracking-widest">YES</span><span class="text-xs font-bold">いる</span>
+                    <!-- Return Time Selection -->
+                    <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
+                        <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-2">RETURN TIME</div>
+                        <button type="button" id="input-time-display" onclick="App.openTimePicker('input')" class="w-full text-left text-3xl font-black text-[#192841] bg-[#F4F4F0] border-2 border-gray-200 hover:border-[#192841] rounded-xl px-4 py-3 flex items-center justify-between transition-colors active:scale-[0.99]">
+                            <span id="input-time-text" class="tracking-wider">--:--</span>
+                            <svg class="w-5 h-5 opacity-40" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="9" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
+                            </svg>
                         </button>
-                        <button type="button" id="btn-bento-no" onclick="App.setBento(false)" class="flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-gray-200 bg-white text-gray-400 hover:bg-gray-50 transition-all">
-                            <span class="text-base font-black tracking-widest">NO</span><span class="text-xs font-bold">いらない</span>
-                        </button>
+                        
+                        <div id="base-time-buttons-grid" class="grid grid-cols-4 gap-2 mt-3">
+                            <!-- Dynamically populated 4 base time buttons -->
+                        </div>
                     </div>
-                </div>
 
-                <!-- Memo -->
-                <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
-                    <label for="memo" class="block text-[10px] font-bold text-gray-400 tracking-widest mb-2">MEMO</label>
-                    <textarea id="memo" rows="2" oninput="App.updatePreview()" placeholder="例：部活で遅くなります" class="w-full text-sm font-medium text-[#192841] bg-[#F4F4F0] border-2 border-gray-200 rounded-xl p-3 focus:outline-none theme-focus-border transition-colors resize-none"></textarea>
-                </div>
+                    <!-- Bento Selection -->
+                    <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
+                        <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-3">BENTO</div>
+                        <div class="flex gap-3">
+                            <button type="button" id="btn-bento-yes" onclick="App.setBento(true)" class="flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 theme-border theme-bg shadow-sm transition-all">
+                                <span class="text-base font-black tracking-widest">YES</span><span class="text-xs font-bold">いる</span>
+                            </button>
+                            <button type="button" id="btn-bento-no" onclick="App.setBento(false)" class="flex-1 py-4 flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-gray-200 bg-white text-gray-400 hover:bg-gray-50 transition-all">
+                                <span class="text-base font-black tracking-widest">NO</span><span class="text-xs font-bold">いらない</span>
+                            </button>
+                        </div>
+                    </div>
 
-                <!-- Preview -->
-                <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
-                    <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-2">MESSAGE PREVIEW</div>
-                    <div id="previewText" class="text-xs font-medium text-gray-700 bg-[#F4F4F0] p-3.5 rounded-xl leading-relaxed whitespace-pre-wrap border border-gray-200"></div>
+                    <!-- Memo -->
+                    <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
+                        <label for="memo" class="block text-[10px] font-bold text-gray-400 tracking-widest mb-2">MEMO</label>
+                        <textarea id="memo" rows="2" oninput="App.updatePreview()" placeholder="例：部活で遅くなります" class="w-full text-sm font-medium text-[#192841] bg-[#F4F4F0] border-2 border-gray-200 rounded-xl p-3 focus:outline-none theme-focus-border transition-colors resize-none"></textarea>
+                    </div>
+
+                    <!-- Preview -->
+                    <div class="bg-white p-5 rounded-xl border-2 border-gray-200">
+                        <div class="text-[10px] font-bold text-gray-400 tracking-widest mb-2">MESSAGE PREVIEW</div>
+                        <div id="previewText" class="text-xs font-medium text-gray-700 bg-[#F4F4F0] p-3.5 rounded-xl leading-relaxed whitespace-pre-wrap border border-gray-200"></div>
+                    </div>
                 </div>
             </div>
 
             <!-- Action Buttons -->
-            <div class="p-5 bg-white border-t border-gray-200 space-y-2.5 shrink-0">
-                <button type="button" onclick="App.saveAndSync()" class="w-full py-3.5 theme-bg hover:opacity-90 active:scale-95 font-bold tracking-widest rounded-xl shadow-sm transition-all text-sm">
-                    SAVE & SYNC
-                </button>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" onclick="App.sendToLine()" class="w-full py-3 bg-[#06C755] hover:bg-[#05B34C] active:scale-95 text-white font-bold tracking-widest rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 text-xs">
-                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current" xmlns="http://www.w3.org/2000/svg"><path d="M24 10.304c0-5.369-5.383-9.738-12-9.738S0 4.935 0 10.304c0 4.814 4.269 8.846 10.036 9.608.391.084.922.258 1.057.592.122.303.079.778.039 1.085l-.171 1.027c-.053.303-.242 1.186 1.039.647 1.281-.54 6.911-4.069 9.428-6.967 1.739-1.907 2.572-3.843 2.572-5.992z"/></svg>
-                        LINE
+            <div class="p-5 bg-white border-t border-gray-200 shrink-0">
+                <div class="max-w-2xl mx-auto w-full space-y-2.5">
+                    <button type="button" id="btn-save-plan" onclick="App.saveAndSync()" class="w-full py-3.5 theme-bg hover:opacity-90 active:scale-95 disabled:opacity-60 disabled:pointer-events-none font-bold tracking-widest rounded-xl shadow-sm transition-all text-sm">
+                        SAVE
                     </button>
-                    <button type="button" onclick="App.copyText()" class="w-full py-3 bg-white border-2 theme-border theme-text hover:bg-gray-50 active:scale-95 font-bold tracking-widest rounded-xl transition-all text-xs">
-                        COPY TEXT
-                    </button>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="App.sendToLine()" class="w-full py-3 bg-[#06C755] hover:bg-[#05B34C] active:scale-95 text-white font-bold tracking-widest rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 text-xs">
+                            <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current" xmlns="http://www.w3.org/2000/svg"><path d="M24 10.304c0-5.369-5.383-9.738-12-9.738S0 4.935 0 10.304c0 4.814 4.269 8.846 10.036 9.608.391.084.922.258 1.057.592.122.303.079.778.039 1.085l-.171 1.027c-.053.303-.242 1.186 1.039.647 1.281-.54 6.911-4.069 9.428-6.967 1.739-1.907 2.572-3.843 2.572-5.992z"/></svg>
+                            LINE
+                        </button>
+                        <button type="button" onclick="App.copyText()" class="w-full py-3 bg-white border-2 theme-border theme-text hover:bg-gray-50 active:scale-95 font-bold tracking-widest rounded-xl transition-all text-xs">
+                            COPY TEXT
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 3: TOMORROW -->
+        <section id="view-tomorrow" class="app-view-bg hidden flex-1 overflow-y-auto p-5 no-scrollbar bg-[#F4F4F0]">
+            <div class="max-w-2xl mx-auto w-full">
+                <div class="flex items-center justify-between mb-4 border-b border-gray-300 pb-2">
+                    <h2 class="text-[11px] font-bold text-gray-500 tracking-widest">TOMORROW'S PLAN</h2>
+                    <span id="tomorrow-updated-at" class="text-[10px] font-bold text-gray-400 tracking-wider">WAITING...</span>
+                </div>
+                <div id="tomorrow-plans-container" class="space-y-4">
+                    <!-- Dynamically populated -->
                 </div>
             </div>
         </section>
@@ -669,15 +700,16 @@
             slotIndex: 0,
             selectedHour: 18,
             selectedMinute: 0,
+            activeColumn: 'hour', // 'hour' | 'minute' (for PC keyboard navigation)
             initialized: false,
 
             init: () => {
                 if (TimePicker.initialized) return;
-                TimePicker.buildWheel('tp-wheel-hour', 24, (val) => String(val), (val) => { TimePicker.selectedHour = val; });
-                TimePicker.buildWheel('tp-wheel-minute', 60, (val) => Utils.pad2(val), (val) => { TimePicker.selectedMinute = val; });
+                TimePicker.buildWheel('tp-wheel-hour', 24, (val) => String(val), (val) => { TimePicker.selectedHour = val; }, 'hour');
+                TimePicker.buildWheel('tp-wheel-minute', 60, (val) => Utils.pad2(val), (val) => { TimePicker.selectedMinute = val; }, 'minute');
                 TimePicker.initialized = true;
             },
-            buildWheel: (wheelId, count, formatter, onSelect) => {
+            buildWheel: (wheelId, count, formatter, onSelect, colName) => {
                 const wheel = Utils.$(wheelId);
                 if (!wheel) return;
 
@@ -725,46 +757,85 @@
                     rafId = requestAnimationFrame(updateVisuals);
                 }, { passive: true });
 
+                // PC Mouse Drag-to-Scroll Support
+                let isDragging = false;
+                let hasMoved = false;
+                let startY = 0;
+                let startScrollTop = 0;
+
+                wheel.classList.add('cursor-grab');
+                wheel.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    hasMoved = false;
+                    startY = e.clientY;
+                    startScrollTop = wheel.scrollTop;
+                    TimePicker.activeColumn = colName;
+                    wheel.style.scrollSnapType = 'none';
+                    wheel.classList.replace('cursor-grab', 'cursor-grabbing');
+                    e.preventDefault();
+                });
+
+                window.addEventListener('mousemove', (e) => {
+                    if (!isDragging) return;
+                    const dy = e.clientY - startY;
+                    if (Math.abs(dy) > 4) hasMoved = true;
+                    wheel.scrollTop = startScrollTop - dy;
+                });
+
+                window.addEventListener('mouseup', () => {
+                    if (!isDragging) return;
+                    isDragging = false;
+                    wheel.classList.replace('cursor-grabbing', 'cursor-grab');
+                    wheel.style.scrollSnapType = '';
+                    const targetIdx = Math.max(0, Math.min(count - 1, Math.round(wheel.scrollTop / CONFIG.WHEEL_ITEM_HEIGHT)));
+                    wheel.scrollTo({ top: targetIdx * CONFIG.WHEEL_ITEM_HEIGHT, behavior: 'smooth' });
+                });
+
                 items.forEach((item, idx) => {
                     item.addEventListener('click', () => {
+                        if (hasMoved) return;
+                        TimePicker.activeColumn = colName;
                         wheel.scrollTo({ top: idx * CONFIG.WHEEL_ITEM_HEIGHT, behavior: 'smooth' });
                     });
                 });
 
                 wheel._syncVisuals = updateVisuals;
+                wheel._stepBy = (delta) => {
+                    const currIdx = Math.round(wheel.scrollTop / CONFIG.WHEEL_ITEM_HEIGHT);
+                    const nextIdx = (currIdx + delta + count) % count;
+                    wheel.scrollTo({ top: nextIdx * CONFIG.WHEEL_ITEM_HEIGHT, behavior: 'smooth' });
+                };
             },
             open: (mode, slotIndex = 0) => {
                 TimePicker.init();
                 TimePicker.mode = mode;
                 TimePicker.slotIndex = slotIndex;
+                TimePicker.activeColumn = 'hour';
 
-                const titleEl = Utils.$('time-picker-title');
-                let initialStr = '';
-
-                if (mode === 'base') {
-                    if (titleEl) titleEl.textContent = `BASE TIME 0${slotIndex + 1}`;
-                    initialStr = State.draftBaseTimes[slotIndex] || CONFIG.DEFAULT_BASE_TIMES[slotIndex];
-                } else {
-                    if (titleEl) titleEl.textContent = 'SELECT TIME';
-                    initialStr = State.inputTime || State.getMemberBaseTimes(State.selectedMember)[0] || '18:00';
-                }
-
-                const { hour, minute } = Utils.parseTime(initialStr, 18, 0);
+                const rawTime = mode === 'base'
+                    ? (State.draftBaseTimes[slotIndex] || '18:00')
+                    : (State.inputTime || '18:00');
+                const { hour, minute } = Utils.parseTime(rawTime, 18, 0);
                 TimePicker.selectedHour = hour;
                 TimePicker.selectedMinute = minute;
+
+                const titleEl = Utils.$('time-picker-title');
+                if (titleEl) {
+                    titleEl.textContent = mode === 'base' ? `BASE TIME 0${slotIndex + 1}` : 'RETURN TIME';
+                }
 
                 Controller.openBottomSheet('time-picker-sheet', 'time-picker-overlay');
 
                 requestAnimationFrame(() => {
-                    const hWheel = Utils.$('tp-wheel-hour');
-                    const mWheel = Utils.$('tp-wheel-minute');
-                    if (hWheel) {
-                        hWheel.scrollTop = hour * CONFIG.WHEEL_ITEM_HEIGHT;
-                        hWheel._syncVisuals?.();
+                    const hourWheel = Utils.$('tp-wheel-hour');
+                    const minWheel = Utils.$('tp-wheel-minute');
+                    if (hourWheel) {
+                        hourWheel.scrollTop = hour * CONFIG.WHEEL_ITEM_HEIGHT;
+                        hourWheel._syncVisuals?.();
                     }
-                    if (mWheel) {
-                        mWheel.scrollTop = minute * CONFIG.WHEEL_ITEM_HEIGHT;
-                        mWheel._syncVisuals?.();
+                    if (minWheel) {
+                        minWheel.scrollTop = minute * CONFIG.WHEEL_ITEM_HEIGHT;
+                        minWheel._syncVisuals?.();
                     }
                 });
             },
@@ -1373,24 +1444,41 @@
                 if (Utils.$('btn-bento-no')) Utils.$('btn-bento-no').className = !needs ? activeClasses : inactiveClasses;
                 View.updatePreviewText();
             },
+            isSaving: false,
             saveAndSync: async () => {
+                if (Controller.isSaving) return;
                 if (!State.selectedMember) {
                     Controller.openUserSelectModal();
                     return View.showToast('メンバーを選択してください');
                 }
                 if (!State.inputTime) return View.showToast('帰宅時間を入力してください');
 
-                const now = new Date();
-                const planData = {
-                    returnTime: State.inputTime,
-                    needsBento: State.needsBento,
-                    memo: (Utils.$('memo')?.value || '').trim(),
-                    updatedTime: `${Utils.pad2(now.getHours())}:${Utils.pad2(now.getMinutes())}`
-                };
+                Controller.isSaving = true;
+                const saveBtn = Utils.$('btn-save-plan');
+                if (saveBtn) saveBtn.disabled = true;
+                View.toggleElement('loading-overlay', true);
 
-                await FirebaseManager.savePlan(State.targetDay, State.selectedMember, planData);
-                View.showToast('SAVED & SYNCED!');
-                Controller.switchTab(State.targetDay);
+                try {
+                    const now = new Date();
+                    const planData = {
+                        returnTime: State.inputTime,
+                        needsBento: State.needsBento,
+                        memo: (Utils.$('memo')?.value || '').trim(),
+                        updatedTime: `${Utils.pad2(now.getHours())}:${Utils.pad2(now.getMinutes())}`
+                    };
+
+                    await Promise.all([
+                        FirebaseManager.savePlan(State.targetDay, State.selectedMember, planData),
+                        new Promise(resolve => setTimeout(resolve, 450))
+                    ]);
+
+                    View.showToast('SAVED!');
+                    Controller.switchTab(State.targetDay);
+                } finally {
+                    View.toggleElement('loading-overlay', false);
+                    if (saveBtn) saveBtn.disabled = false;
+                    Controller.isSaving = false;
+                }
             },
             copyText: async () => {
                 const text = Utils.$('previewText')?.textContent || '';
@@ -1433,7 +1521,7 @@
                 handle.addEventListener('touchstart', (e) => onStart(e.touches[0].clientY), { passive: true });
                 handle.addEventListener('touchmove', (e) => onMove(e.touches[0].clientY), { passive: true });
                 handle.addEventListener('touchend', onEnd);
-                handle.addEventListener('mousedown', (e) => onStart(e.clientY));
+                handle.addEventListener('mousedown', (e) => { e.preventDefault(); onStart(e.clientY); });
                 window.addEventListener('mousemove', (e) => onMove(e.clientY));
                 window.addEventListener('mouseup', onEnd);
             },
@@ -1463,9 +1551,69 @@
                 track.addEventListener('touchstart', (e) => onStart(e.touches[0].clientX), { passive: true });
                 track.addEventListener('touchmove', (e) => onMove(e.touches[0].clientX), { passive: true });
                 track.addEventListener('touchend', onEnd);
-                track.addEventListener('mousedown', (e) => onStart(e.clientX));
+                track.addEventListener('mousedown', (e) => { e.preventDefault(); onStart(e.clientX); });
                 window.addEventListener('mousemove', (e) => onMove(e.clientX));
                 window.addEventListener('mouseup', onEnd);
+            },
+            setupKeyboardShortcuts: () => {
+                const isVisible = (id) => {
+                    const el = Utils.$(id);
+                    return el && !el.classList.contains('hidden');
+                };
+
+                window.addEventListener('keydown', (e) => {
+                    // 1. Time Picker Sheet Open
+                    if (isVisible('time-picker-overlay')) {
+                        if (e.key === 'Escape') {
+                            e.preventDefault();
+                            Controller.closeBottomSheet('time-picker-sheet', 'time-picker-overlay');
+                        } else if (e.key === 'Enter') {
+                            e.preventDefault();
+                            TimePicker.confirm();
+                        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                            e.preventDefault();
+                            TimePicker.activeColumn = TimePicker.activeColumn === 'hour' ? 'minute' : 'hour';
+                        } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            const wheel = Utils.$(TimePicker.activeColumn === 'hour' ? 'tp-wheel-hour' : 'tp-wheel-minute');
+                            wheel?._stepBy?.(e.key === 'ArrowDown' ? 1 : -1);
+                        }
+                        return;
+                    }
+
+                    // 2. Color Selector Fullscreen Open
+                    if (isVisible('color-selector-fullscreen')) {
+                        if (e.key === 'Escape') {
+                            e.preventDefault();
+                            Controller.closeColorSelector();
+                        } else if (e.key === 'ArrowLeft') {
+                            e.preventDefault();
+                            Controller.slideColorBy(-1);
+                        } else if (e.key === 'ArrowRight') {
+                            e.preventDefault();
+                            Controller.slideColorBy(1);
+                        } else if (e.key === 'Enter') {
+                            e.preventDefault();
+                            Controller.applySelectedCarouselColor();
+                        }
+                        return;
+                    }
+
+                    // 3. Escape key closes topmost modal/sheet/sidebar
+                    if (e.key === 'Escape') {
+                        if (isVisible('delete-confirm-modal')) {
+                            Controller.closeDeleteConfirmModal();
+                        } else if (isVisible('base-time-fullscreen')) {
+                            Controller.closeBaseTimeSheet();
+                        } else if (isVisible('sync-sheet-overlay')) {
+                            Controller.closeSyncSheet();
+                        } else if (isVisible('design-sheet-overlay')) {
+                            Controller.closeDesignSheet();
+                        } else if (isVisible('settings-sidebar-overlay')) {
+                            Controller.closeSidebar();
+                        }
+                    }
+                });
             }
         };
 
@@ -1536,6 +1684,7 @@
             Gestures.setupBottomSheetDrag('design-sheet', 'design-sheet-overlay', 'design-sheet-handle');
             Gestures.setupBottomSheetDrag('time-picker-sheet', 'time-picker-overlay', 'time-picker-handle');
             Gestures.setupColorCarouselSwipe();
+            Gestures.setupKeyboardShortcuts();
 
             FirebaseManager.init();
         };
@@ -1544,4 +1693,4 @@
         else init();
     </script>
 </body>
-</html>  
+</html>

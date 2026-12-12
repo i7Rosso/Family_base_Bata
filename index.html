@@ -7,6 +7,9 @@
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tone.js (Notification Sound) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     
     <!-- Google Fonts: Zen Kaku Gothic New -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -137,6 +140,24 @@
             MESSAGE
         </div>
 
+        <!-- 3. Heads-Up Push Notification Banner -->
+        <div id="push-banner" onclick="App.onPushBannerClick()" role="button" tabindex="0"
+             class="modal-surface fixed top-4 left-4 right-4 mx-auto max-w-md bg-[#FCFCFA] border-2 theme-border rounded-2xl p-3.5 shadow-2xl z-[85] cursor-pointer transition-all duration-300 -translate-y-32 opacity-0 pointer-events-none flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-xl theme-bg flex items-center justify-center shrink-0 shadow-sm">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+            </div>
+            <div class="flex-1 min-w-0 text-left">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="push-banner-tag" class="text-[9px] font-black tracking-[0.2em] theme-text">NEW REPORT</span>
+                    <span class="text-[9px] font-bold text-gray-400 tracking-widest">NOW</span>
+                </div>
+                <div id="push-banner-title" class="text-xs font-black text-[#192841] truncate mt-0.5">--</div>
+                <div id="push-banner-body" class="text-[11px] font-medium text-gray-500 truncate">--</div>
+            </div>
+        </div>
+
         <!-- ========================================== -->
         <!-- HEADER -->
         <!-- ========================================== -->
@@ -190,6 +211,10 @@
                     <button type="button" onclick="App.closeSidebar(); App.openBaseTimeSheet();" class="w-full p-3.5 rounded-xl bg-white border-2 border-gray-200 hover:border-[#192841] flex items-center justify-between text-left transition-all active:scale-98">
                         <span class="text-xs font-black tracking-wider text-[#192841]">Set Base Return Time</span>
                         <span class="text-xs font-black text-gray-400">›</span>
+                    </button>
+                    <button type="button" onclick="App.togglePushNotification()" class="w-full p-3.5 rounded-xl bg-white border-2 border-gray-200 hover:border-[#192841] flex items-center justify-between text-left transition-all active:scale-98">
+                        <span class="text-xs font-black tracking-wider text-[#192841]">Push Notification</span>
+                        <span id="sidebar-push-badge" class="px-2 py-0.5 rounded-md bg-[#F4F4F0] text-[10px] font-black tracking-widest text-gray-400">OFF</span>
                     </button>
                 </div>
             </div>
@@ -471,17 +496,6 @@
             </div>
         </section>
 
-        <!-- Tab 3: TOMORROW -->
-        <section id="view-tomorrow" class="app-view-bg hidden flex-1 overflow-y-auto p-5 no-scrollbar bg-[#F4F4F0]">
-            <div class="flex items-center justify-between mb-4 border-b border-gray-300 pb-2">
-                <h2 class="text-[11px] font-bold text-gray-500 tracking-widest">TOMORROW'S PLAN</h2>
-                <span id="tomorrow-updated-at" class="text-[10px] font-bold text-gray-400 tracking-wider">WAITING...</span>
-            </div>
-            <div id="tomorrow-plans-container" class="space-y-4">
-                <!-- Dynamically populated -->
-            </div>
-        </section>
-
         <!-- ========================================== -->
         <!-- BOTTOM NAVIGATION (TAB BAR) -->
         <!-- ========================================== -->
@@ -545,7 +559,8 @@
             DEFAULT_BASE_TIMES: ['17:00', '18:00', '19:00', '20:00'],
             STORAGE_KEYS: {
                 MEMBERS: 'daily_report_members',
-                FAMILY_ID: 'daily_report_family_id'
+                FAMILY_ID: 'daily_report_family_id',
+                PUSH_ENABLED: 'daily_report_push_enabled'
             },
             ANIMATION_DURATION: 300,
             APP_ID: 'daily-report-app',
@@ -641,6 +656,7 @@
             selectedMember: '',
             members: Storage.get(CONFIG.STORAGE_KEYS.MEMBERS, CONFIG.DEFAULT_MEMBERS),
             familyId: Storage.getString(CONFIG.STORAGE_KEYS.FAMILY_ID, Utils.generateRandomId()),
+            pushEnabled: Storage.get(CONFIG.STORAGE_KEYS.PUSH_ENABLED, true),
             themeHex: APP_COLORS[0].hex,
             memberThemes: {},
             memberBaseTimes: {},
@@ -692,172 +708,163 @@
 
         /**
          * ==========================================
-         * 5. Drum-Roll Time Picker Module
+         * 4.5. Push Notification & Sound Module
          * ==========================================
          */
-        const TimePicker = {
-            mode: 'input', // 'input' | 'base'
-            slotIndex: 0,
-            selectedHour: 18,
-            selectedMinute: 0,
-            activeColumn: 'hour', // 'hour' | 'minute' (for PC keyboard navigation)
-            initialized: false,
+        const PushNotifier = {
+            bannerTimer: null,
+            pendingTargetTab: 'today',
 
-            init: () => {
-                if (TimePicker.initialized) return;
-                TimePicker.buildWheel('tp-wheel-hour', 24, (val) => String(val), (val) => { TimePicker.selectedHour = val; }, 'hour');
-                TimePicker.buildWheel('tp-wheel-minute', 60, (val) => Utils.pad2(val), (val) => { TimePicker.selectedMinute = val; }, 'minute');
-                TimePicker.initialized = true;
+            isSupported: () => typeof window !== 'undefined' && 'Notification' in window,
+
+            getEffectiveState: () => {
+                if (!State.pushEnabled) return 'OFF';
+                if (!PushNotifier.isSupported()) return 'IN-APP';
+                if (Notification.permission === 'granted') return 'ON';
+                if (Notification.permission === 'denied') return 'BLOCKED';
+                return 'READY';
             },
-            buildWheel: (wheelId, count, formatter, onSelect, colName) => {
-                const wheel = Utils.$(wheelId);
-                if (!wheel) return;
 
-                const spacerHeight = CONFIG.WHEEL_ITEM_HEIGHT * 3; // 108px
-                let html = `<div style="height:${spacerHeight}px"></div>`;
-                for (let i = 0; i < count; i++) {
-                    html += `<div data-idx="${i}" style="height:${CONFIG.WHEEL_ITEM_HEIGHT}px" class="tp-item flex items-center justify-center snap-center cursor-pointer transition-colors duration-75">${formatter(i)}</div>`;
-                }
-                html += `<div style="height:${spacerHeight}px"></div>`;
-                wheel.innerHTML = html;
-
-                const items = Array.from(wheel.querySelectorAll('.tp-item'));
-                let rafId = null;
-
-                const updateVisuals = () => {
-                    const centerIdx = Math.round(wheel.scrollTop / CONFIG.WHEEL_ITEM_HEIGHT);
-                    const clamped = Math.max(0, Math.min(count - 1, centerIdx));
-                    onSelect(clamped);
-
-                    const exactPos = wheel.scrollTop / CONFIG.WHEEL_ITEM_HEIGHT;
-                    items.forEach((item, idx) => {
-                        const dist = Math.abs(idx - exactPos);
-                        if (dist < 0.45) {
-                            item.style.fontSize = '22px';
-                            item.style.fontWeight = '800';
-                            item.style.opacity = '1';
-                        } else if (dist < 1.45) {
-                            item.style.fontSize = '17px';
-                            item.style.fontWeight = '600';
-                            item.style.opacity = '0.45';
-                        } else if (dist < 2.45) {
-                            item.style.fontSize = '14px';
-                            item.style.fontWeight = '500';
-                            item.style.opacity = '0.25';
-                        } else {
-                            item.style.fontSize = '12px';
-                            item.style.fontWeight = '500';
-                            item.style.opacity = '0.12';
-                        }
-                    });
-                };
-
-                wheel.addEventListener('scroll', () => {
-                    if (rafId) cancelAnimationFrame(rafId);
-                    rafId = requestAnimationFrame(updateVisuals);
-                }, { passive: true });
-
-                // PC Mouse Drag-to-Scroll Support
-                let isDragging = false;
-                let hasMoved = false;
-                let startY = 0;
-                let startScrollTop = 0;
-
-                wheel.classList.add('cursor-grab');
-                wheel.addEventListener('mousedown', (e) => {
-                    isDragging = true;
-                    hasMoved = false;
-                    startY = e.clientY;
-                    startScrollTop = wheel.scrollTop;
-                    TimePicker.activeColumn = colName;
-                    wheel.style.scrollSnapType = 'none';
-                    wheel.classList.replace('cursor-grab', 'cursor-grabbing');
-                    e.preventDefault();
-                });
-
-                window.addEventListener('mousemove', (e) => {
-                    if (!isDragging) return;
-                    const dy = e.clientY - startY;
-                    if (Math.abs(dy) > 4) hasMoved = true;
-                    wheel.scrollTop = startScrollTop - dy;
-                });
-
-                window.addEventListener('mouseup', () => {
-                    if (!isDragging) return;
-                    isDragging = false;
-                    wheel.classList.replace('cursor-grabbing', 'cursor-grab');
-                    wheel.style.scrollSnapType = '';
-                    const targetIdx = Math.max(0, Math.min(count - 1, Math.round(wheel.scrollTop / CONFIG.WHEEL_ITEM_HEIGHT)));
-                    wheel.scrollTo({ top: targetIdx * CONFIG.WHEEL_ITEM_HEIGHT, behavior: 'smooth' });
-                });
-
-                items.forEach((item, idx) => {
-                    item.addEventListener('click', () => {
-                        if (hasMoved) return;
-                        TimePicker.activeColumn = colName;
-                        wheel.scrollTo({ top: idx * CONFIG.WHEEL_ITEM_HEIGHT, behavior: 'smooth' });
-                    });
-                });
-
-                wheel._syncVisuals = updateVisuals;
-                wheel._stepBy = (delta) => {
-                    const currIdx = Math.round(wheel.scrollTop / CONFIG.WHEEL_ITEM_HEIGHT);
-                    const nextIdx = (currIdx + delta + count) % count;
-                    wheel.scrollTo({ top: nextIdx * CONFIG.WHEEL_ITEM_HEIGHT, behavior: 'smooth' });
-                };
-            },
-            open: (mode, slotIndex = 0) => {
-                TimePicker.init();
-                TimePicker.mode = mode;
-                TimePicker.slotIndex = slotIndex;
-                TimePicker.activeColumn = 'hour';
-
-                const rawTime = mode === 'base'
-                    ? (State.draftBaseTimes[slotIndex] || '18:00')
-                    : (State.inputTime || '18:00');
-                const { hour, minute } = Utils.parseTime(rawTime, 18, 0);
-                TimePicker.selectedHour = hour;
-                TimePicker.selectedMinute = minute;
-
-                const titleEl = Utils.$('time-picker-title');
-                if (titleEl) {
-                    titleEl.textContent = mode === 'base' ? `BASE TIME 0${slotIndex + 1}` : 'RETURN TIME';
-                }
-
-                Controller.openBottomSheet('time-picker-sheet', 'time-picker-overlay');
-
-                requestAnimationFrame(() => {
-                    const hourWheel = Utils.$('tp-wheel-hour');
-                    const minWheel = Utils.$('tp-wheel-minute');
-                    if (hourWheel) {
-                        hourWheel.scrollTop = hour * CONFIG.WHEEL_ITEM_HEIGHT;
-                        hourWheel._syncVisuals?.();
-                    }
-                    if (minWheel) {
-                        minWheel.scrollTop = minute * CONFIG.WHEEL_ITEM_HEIGHT;
-                        minWheel._syncVisuals?.();
-                    }
-                });
-            },
-            confirm: () => {
-                const formatted = Utils.formatTime(TimePicker.selectedHour, TimePicker.selectedMinute);
-                if (TimePicker.mode === 'base') {
-                    State.draftBaseTimes[TimePicker.slotIndex] = formatted;
-                    View.renderBaseTimeSlots();
+            updateBadgeUI: () => {
+                const badge = Utils.$('sidebar-push-badge');
+                if (!badge) return;
+                const status = PushNotifier.getEffectiveState();
+                badge.textContent = status;
+                if (status === 'ON' || status === 'IN-APP') {
+                    badge.className = 'px-2 py-0.5 rounded-md theme-bg text-[10px] font-black tracking-widest';
                 } else {
-                    Controller.setTime(formatted);
+                    badge.className = 'px-2 py-0.5 rounded-md bg-[#F4F4F0] text-[10px] font-black tracking-widest text-gray-400';
                 }
-                Controller.closeBottomSheet('time-picker-sheet', 'time-picker-overlay');
+            },
+
+            requestPermission: async (silent = false) => {
+                if (!PushNotifier.isSupported()) {
+                    State.pushEnabled = true;
+                    Storage.set(CONFIG.STORAGE_KEYS.PUSH_ENABLED, true);
+                    PushNotifier.updateBadgeUI();
+                    if (!silent) View.showToast('IN-APP NOTIFICATION ON');
+                    return true;
+                }
+                try {
+                    let perm = Notification.permission;
+                    if (perm === 'default') {
+                        perm = await Notification.requestPermission();
+                    }
+                    if (perm === 'granted') {
+                        State.pushEnabled = true;
+                        Storage.set(CONFIG.STORAGE_KEYS.PUSH_ENABLED, true);
+                        PushNotifier.updateBadgeUI();
+                        if (!silent) View.showToast('PUSH NOTIFICATION ON');
+                        return true;
+                    } else if (perm === 'denied') {
+                        PushNotifier.updateBadgeUI();
+                        if (!silent) View.showToast('ブラウザ設定で通知を許可してください');
+                        return false;
+                    }
+                } catch (_) {}
+                PushNotifier.updateBadgeUI();
+                return false;
+            },
+
+            toggle: async () => {
+                if (State.pushEnabled && (!PushNotifier.isSupported() || Notification.permission === 'granted')) {
+                    State.pushEnabled = false;
+                    Storage.set(CONFIG.STORAGE_KEYS.PUSH_ENABLED, false);
+                    PushNotifier.updateBadgeUI();
+                    View.showToast('PUSH NOTIFICATION OFF');
+                    return;
+                }
+                const ok = await PushNotifier.requestPermission(false);
+                if (ok) {
+                    PushNotifier.playChime();
+                }
+            },
+
+            playChime: async () => {
+                try {
+                    if (typeof Tone === 'undefined') return;
+                    await Tone.start();
+                    const synth = new Tone.Synth({
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.02, decay: 0.18, sustain: 0.1, release: 0.5 }
+                    }).toDestination();
+                    synth.volume.value = -10;
+                    const now = Tone.now();
+                    synth.triggerAttackRelease('E5', '16n', now);
+                    synth.triggerAttackRelease('B5', '8n', now + 0.13);
+                    setTimeout(() => { try { synth.dispose(); } catch (_) {} }, 1200);
+                } catch (_) {}
+            },
+
+            showHeadsUpBanner: (dayKey, title, body) => {
+                const banner = Utils.$('push-banner');
+                if (!banner) return;
+                PushNotifier.pendingTargetTab = dayKey;
+                if (Utils.$('push-banner-tag')) {
+                    Utils.$('push-banner-tag').textContent = dayKey === 'tomorrow' ? "TOMORROW'S PLAN" : "TODAY'S PLAN";
+                }
+                if (Utils.$('push-banner-title')) Utils.$('push-banner-title').textContent = title;
+                if (Utils.$('push-banner-body')) Utils.$('push-banner-body').textContent = body;
+
+                banner.classList.remove('-translate-y-32', 'opacity-0', 'pointer-events-none');
+                banner.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+
+                clearTimeout(PushNotifier.bannerTimer);
+                PushNotifier.bannerTimer = setTimeout(() => {
+                    PushNotifier.hideHeadsUpBanner();
+                }, 4800);
+            },
+
+            hideHeadsUpBanner: () => {
+                const banner = Utils.$('push-banner');
+                if (!banner) return;
+                banner.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
+                banner.classList.add('-translate-y-32', 'opacity-0', 'pointer-events-none');
+            },
+
+            notifyPlanRegistered: (dayKey, member, planData) => {
+                if (!State.pushEnabled || !planData || !planData.returnTime) return;
+                const dayLabel = dayKey === 'tomorrow' ? '明日' : '今日';
+                const bentoLabel = planData.needsBento ? 'お弁当: いる' : 'お弁当: いらない';
+                const title = `${member}が${dayLabel}の予定を登録しました`;
+                const body = `帰宅 ${planData.returnTime} / ${bentoLabel}${planData.memo ? ` ・ ${planData.memo}` : ''}`;
+
+                // 1. In-App Heads-Up Banner & Sound
+                PushNotifier.showHeadsUpBanner(dayKey, title, body);
+                PushNotifier.playChime();
+
+                // 2. OS / Browser Native Push Notification
+                if (PushNotifier.isSupported() && Notification.permission === 'granted') {
+                    try {
+                        const notification = new Notification(title, {
+                            body,
+                            tag: `daily-report-${dayKey}-${member}`,
+                            renotify: true
+                        });
+                        notification.onclick = () => {
+                            try { window.focus(); } catch (_) {}
+                            Controller.switchTab(dayKey);
+                            notification.close();
+                        };
+                    } catch (_) {}
+                }
             }
         };
 
         /**
          * ==========================================
-         * 6. UI & View Rendering
+         * 5. View & UI Rendering
          * ==========================================
          */
         const View = {
             toastTimer: null,
+
+            toggleElement: (id, show) => {
+                const el = Utils.$(id);
+                if (!el) return;
+                el.classList.toggle('hidden', !show);
+            },
+
             showToast: (message) => {
                 const toast = Utils.$('toast');
                 if (!toast) return;
@@ -870,189 +877,374 @@
                     toast.classList.add('opacity-0', '-translate-y-5');
                 }, 2200);
             },
-            toggleElement: (id, show) => {
-                const el = Utils.$(id);
-                if (el) el.classList.toggle('hidden', !show);
-            },
-            applyTheme: (hex) => {
-                const colorObj = APP_COLORS.find(c => c.hex.toUpperCase() === hex.toUpperCase()) || APP_COLORS[0];
-                State.themeHex = colorObj.hex;
-                
-                const isMclaren = colorObj.hex.toUpperCase() === '#FF8000';
-                const { onPrimary, accentText } = Utils.getColorContrastInfo(colorObj.hex);
 
-                document.body.classList.toggle('dark-surface', isMclaren);
-                document.documentElement.style.setProperty('--theme-primary', colorObj.hex);
-                document.documentElement.style.setProperty('--theme-on-primary', onPrimary);
-                document.documentElement.style.setProperty('--theme-accent-text', accentText);
-
-                if (Utils.$('design-current-name')) Utils.$('design-current-name').textContent = colorObj.name;
-                if (Utils.$('design-current-hex')) Utils.$('design-current-hex').textContent = colorObj.hex;
-            },
             updateClock: () => {
                 const now = new Date();
                 const days = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-                if (Utils.$('header-clock-time')) Utils.$('header-clock-time').textContent = `${Utils.pad2(now.getHours())}:${Utils.pad2(now.getMinutes())}`;
-                if (Utils.$('header-clock-date')) Utils.$('header-clock-date').textContent = `${now.getFullYear()}/${Utils.pad2(now.getMonth() + 1)}/${Utils.pad2(now.getDate())} ${days[now.getDay()]}`;
+                const timeEl = Utils.$('header-clock-time');
+                const dateEl = Utils.$('header-clock-date');
+                if (timeEl) {
+                    timeEl.textContent = `${Utils.pad2(now.getHours())}:${Utils.pad2(now.getMinutes())}`;
+                }
+                if (dateEl) {
+                    dateEl.textContent = `${now.getFullYear()}/${Utils.pad2(now.getMonth() + 1)}/${Utils.pad2(now.getDate())} ${days[now.getDay()]}`;
+                }
             },
+
+            applyTheme: (hex) => {
+                const validHex = hex || APP_COLORS[0].hex;
+                State.themeHex = validHex;
+                const info = Utils.getColorContrastInfo(validHex);
+                const root = document.documentElement.style;
+                root.setProperty('--theme-primary', validHex);
+                root.setProperty('--theme-on-primary', info.onPrimary);
+                root.setProperty('--theme-accent-text', info.accentText);
+
+                document.body.classList.toggle('dark-surface', validHex.toUpperCase() === '#FF8000');
+
+                const colorMeta = APP_COLORS.find(c => c.hex.toUpperCase() === validHex.toUpperCase()) || APP_COLORS[0];
+                if (Utils.$('design-current-name')) Utils.$('design-current-name').textContent = colorMeta.name;
+                if (Utils.$('design-current-hex')) Utils.$('design-current-hex').textContent = colorMeta.hex.toUpperCase();
+                PushNotifier.updateBadgeUI();
+            },
+
             renderMemberButtons: () => {
                 const container = Utils.$('member-buttons-list');
                 if (!container) return;
                 container.innerHTML = State.members.map(member => {
-                    const safeMember = Utils.escapeHtml(member);
+                    const safeName = Utils.escapeHtml(member);
                     const encoded = encodeURIComponent(member);
-                    return `<button type="button" onclick="App.selectUser(decodeURIComponent('${encoded}'))"
-                                class="py-4 px-3 bg-white border-2 border-gray-200 hover:border-[#192841] active:scale-95 rounded-2xl text-base font-black text-[#192841] tracking-wider shadow-sm transition-all">
-                            ${safeMember}
-                        </button>`;
+                    return `
+                        <button type="button" onclick="App.selectUser(decodeURIComponent('${encoded}'))"
+                                class="py-3.5 px-3 rounded-xl bg-white border-2 border-gray-200 hover:border-[#192841] text-[#192841] font-black text-sm tracking-wider shadow-sm active:scale-95 transition-all truncate">
+                            ${safeName}
+                        </button>
+                    `;
                 }).join('');
             },
+
             renderBaseTimeButtons: () => {
                 const grid = Utils.$('base-time-buttons-grid');
                 if (!grid) return;
                 const times = State.getMemberBaseTimes(State.selectedMember);
-                grid.innerHTML = times.map(t => {
-                    const safeT = Utils.escapeHtml(t);
-                    return `<button type="button" onclick="App.setTime('${safeT}')" class="py-2.5 bg-[#F4F4F0] theme-hover-bg active:scale-95 text-[#192841] font-bold text-xs tracking-wider rounded-lg border border-gray-200 transition-all">${safeT}</button>`;
-                }).join('');
+                grid.innerHTML = times.map(t => `
+                    <button type="button" onclick="App.setTime('${t}')"
+                            class="py-2.5 rounded-xl bg-[#F4F4F0] border-2 border-gray-200 hover:border-[#192841] text-[#192841] font-black text-xs tracking-wider active:scale-95 transition-all">
+                        ${t}
+                    </button>
+                `).join('');
             },
+
             renderBaseTimeSlots: () => {
                 const list = Utils.$('base-time-slots-list');
                 if (!list) return;
                 list.innerHTML = State.draftBaseTimes.map((t, idx) => `
                     <button type="button" onclick="App.openTimePicker('base', ${idx})"
-                            class="w-full p-5 bg-white border-2 border-gray-200 hover:border-[#192841] rounded-2xl flex items-center justify-between transition-all active:scale-[0.99] shadow-sm">
+                            class="w-full p-4 rounded-2xl bg-white border-2 border-gray-200 hover:border-[#192841] flex items-center justify-between transition-all active:scale-[0.99]">
                         <div class="text-left">
                             <div class="text-[10px] font-bold tracking-[0.2em] text-gray-400">BASE TIME 0${idx + 1}</div>
-                            <div class="text-3xl font-black tracking-wider text-[#192841] mt-1">${Utils.escapeHtml(t)}</div>
+                            <div class="text-2xl font-black tracking-wider text-[#192841] mt-0.5">${t}</div>
                         </div>
-                        <span class="px-3.5 py-2 rounded-xl bg-[#F4F4F0] text-[10px] font-black tracking-widest text-gray-600">CHANGE</span>
+                        <span class="px-3 py-1.5 rounded-lg bg-[#F4F4F0] text-[10px] font-black tracking-widest text-gray-500">CHANGE</span>
                     </button>
                 `).join('');
             },
+
             updateInputTimeDisplay: () => {
                 const textEl = Utils.$('input-time-text');
                 if (textEl) textEl.textContent = State.inputTime || '--:--';
                 View.updatePreviewText();
             },
+
             updatePreviewText: () => {
                 const previewEl = Utils.$('previewText');
                 if (!previewEl) return;
-                const timeVal = State.inputTime || '--:--';
+                const dayText = State.targetDay === 'tomorrow' ? '明日' : '今日';
+                const memberText = State.selectedMember || '未選択';
+                const timeText = State.inputTime || '--:--';
+                const bentoText = State.needsBento ? 'いる' : 'いらない';
                 const memoVal = (Utils.$('memo')?.value || '').trim();
-                const dayLabel = State.targetDay === 'tomorrow' ? '明日' : '今日';
-                const sender = State.selectedMember ? `【${State.selectedMember}】\n` : '';
-                const bentoStr = State.needsBento ? 'いる（YES）' : 'いらない（NO）';
 
-                let text = `${sender}${dayLabel}の帰宅時間：${timeVal}\n明日のお弁当：${bentoStr}`;
-                if (memoVal) text += `\nメモ：${memoVal}`;
-                previewEl.textContent = text;
+                const lines = [
+                    `【${dayText}の予定】`,
+                    `名前：${memberText}`,
+                    `帰宅時間：${timeText}`,
+                    `お弁当：${bentoText}`
+                ];
+                if (memoVal) lines.push(`メモ：${memoVal}`);
+                previewEl.textContent = lines.join('\n');
             },
-            renderPlanCard: (member, planData, dayKey) => {
-                const safeMember = Utils.escapeHtml(member);
-                const isCurrentUser = State.selectedMember === member;
-                const hasEntered = Boolean(planData && planData.returnTime);
 
-                if (!hasEntered) {
-                    const editBtn = isCurrentUser ? `<button type="button" onclick="App.editPlanForDay('${dayKey}')" class="px-3.5 py-2 theme-bg text-[10px] font-black tracking-widest rounded-xl active:scale-95 transition-all shadow-sm">EDIT PLAN</button>` : '';
-                    return `
-                        <div class="bg-white p-5 rounded-2xl border-2 border-gray-200 flex items-center justify-between gap-3">
-                            <div>
-                                <div class="flex items-center gap-2 mb-1">
-                                    <span class="text-base font-black text-[#192841]">${safeMember}</span>
-                                    ${isCurrentUser ? '<span class="px-2 py-0.5 rounded-md bg-[#F4F4F0] text-[9px] font-bold tracking-widest text-gray-500">YOU</span>' : ''}
-                                </div>
-                                <div class="text-xs font-black tracking-[0.2em] text-gray-400">NOT ENTERED</div>
-                            </div>
-                            ${editBtn}
-                        </div>`;
-                }
-
-                const safeTime = Utils.escapeHtml(planData.returnTime);
-                const safeMemo = Utils.escapeHtml(planData.memo || '');
-                const bentoBadge = planData.needsBento
-                    ? '<span class="px-3 py-1 rounded-lg theme-bg text-xs font-black tracking-widest">YES</span>'
-                    : '<span class="px-3 py-1 rounded-lg bg-[#F4F4F0] text-gray-500 border border-gray-200 text-xs font-black tracking-widest">NO</span>';
-
-                return `
-                    <div class="bg-white p-5 rounded-2xl border-2 theme-border shadow-sm space-y-3">
-                        <div class="flex items-center justify-between border-b border-gray-100 pb-2.5">
-                            <div class="flex items-center gap-2">
-                                <span class="text-base font-black text-[#192841]">${safeMember}</span>
-                                ${isCurrentUser ? '<span class="px-2 py-0.5 rounded-md bg-[#F4F4F0] text-[9px] font-bold tracking-widest text-gray-500">YOU</span>' : ''}
-                            </div>
-                            <span class="text-[10px] font-bold text-gray-400 tracking-widest">${Utils.escapeHtml(planData.updatedTime || '')}</span>
-                        </div>
-                        <div class="grid grid-cols-2 gap-3 pt-0.5">
-                            <div class="bg-[#F4F4F0] p-3 rounded-xl">
-                                <div class="text-[9px] font-bold text-gray-400 tracking-widest mb-0.5">RETURN TIME</div>
-                                <div class="text-2xl font-black text-[#192841] tracking-wider">${safeTime}</div>
-                            </div>
-                            <div class="bg-[#F4F4F0] p-3 rounded-xl flex flex-col justify-between">
-                                <div class="text-[9px] font-bold text-gray-400 tracking-widest mb-1">BENTO</div>
-                                <div>${bentoBadge}</div>
-                            </div>
-                        </div>
-                        ${safeMemo ? `<div class="bg-[#F4F4F0] p-3 rounded-xl text-xs font-medium text-gray-700 leading-relaxed">${safeMemo}</div>` : ''}
-                    </div>`;
-            },
             renderPlansForDay: (dayKey) => {
                 const container = Utils.$(`${dayKey}-plans-container`);
                 const updatedLabel = Utils.$(`${dayKey}-updated-at`);
                 if (!container) return;
 
-                const displayMembers = State.members.filter(m => m !== '未来');
                 const dayPlans = State.plans[dayKey] || {};
+                let latestTime = '';
 
-                if (displayMembers.length === 0) {
-                    container.innerHTML = `<div class="text-center text-xs font-bold text-gray-400 py-10">NO MEMBERS</div>`;
-                    return;
-                }
-                container.innerHTML = displayMembers.map(member => View.renderPlanCard(member, dayPlans[member], dayKey)).join('');
+                const cardsHtml = State.members.map(member => {
+                    const plan = dayPlans[member];
+                    const isMe = member === State.selectedMember;
+                    const safeName = Utils.escapeHtml(member);
 
+                    if (plan && plan.updatedTime && plan.updatedTime > latestTime) {
+                        latestTime = plan.updatedTime;
+                    }
+
+                    const youBadge = isMe
+                        ? `<span class="px-2 py-0.5 rounded-md theme-bg text-[9px] font-black tracking-widest">YOU</span>`
+                        : '';
+                    const editBtn = isMe
+                        ? `<button type="button" onclick="App.editPlanForDay('${dayKey}')" class="px-3 py-1.5 rounded-lg bg-[#F4F4F0] hover:opacity-80 text-[10px] font-black tracking-widest text-[#192841] active:scale-95 transition-all">EDIT PLAN</button>`
+                        : '';
+
+                    if (!plan || !plan.returnTime) {
+                        return `
+                            <div class="bg-white p-5 rounded-2xl border-2 border-gray-200 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="text-base font-black text-[#192841] truncate">${safeName}</span>
+                                    ${youBadge}
+                                </div>
+                                <div class="flex items-center gap-2.5 shrink-0">
+                                    <span class="text-[10px] font-black tracking-[0.18em] text-gray-400">NOT ENTERED</span>
+                                    ${editBtn}
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    const bentoStatus = plan.needsBento ? 'YES (いる)' : 'NO (いらない)';
+                    const memoBlock = plan.memo
+                        ? `<div class="mt-3 pt-3 border-t border-gray-100">
+                               <div class="text-[9px] font-bold tracking-widest text-gray-400 mb-1">MEMO</div>
+                               <div class="text-xs font-medium text-gray-700 whitespace-pre-wrap break-words">${Utils.escapeHtml(plan.memo)}</div>
+                           </div>`
+                        : '';
+
+                    return `
+                        <div class="bg-white p-5 rounded-2xl border-2 ${isMe ? 'theme-border' : 'border-gray-200'} shadow-sm">
+                            <div class="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="text-base font-black text-[#192841] truncate">${safeName}</span>
+                                    ${youBadge}
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    ${plan.updatedTime ? `<span class="text-[10px] font-bold tracking-widest text-gray-400">${Utils.escapeHtml(plan.updatedTime)}</span>` : ''}
+                                    ${editBtn}
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 pt-3">
+                                <div class="bg-[#F4F4F0] p-3 rounded-xl">
+                                    <div class="text-[9px] font-bold tracking-widest text-gray-400">RETURN TIME</div>
+                                    <div class="text-2xl font-black tracking-wider text-[#192841] mt-0.5">${Utils.escapeHtml(plan.returnTime)}</div>
+                                </div>
+                                <div class="bg-[#F4F4F0] p-3 rounded-xl">
+                                    <div class="text-[9px] font-bold tracking-widest text-gray-400">BENTO</div>
+                                    <div class="text-sm font-black tracking-wider text-[#192841] mt-2">${bentoStatus}</div>
+                                </div>
+                            </div>
+                            ${memoBlock}
+                        </div>
+                    `;
+                }).join('');
+
+                container.innerHTML = cardsHtml;
                 if (updatedLabel) {
-                    const times = Object.values(dayPlans).map(p => p?.updatedTime).filter(Boolean);
-                    updatedLabel.textContent = times.length > 0 ? `UPDATED ${times[times.length - 1]}` : 'WAITING...';
+                    updatedLabel.textContent = latestTime ? `UPDATED ${latestTime}` : 'WAITING...';
                 }
             },
+
             renderAllPlans: () => {
                 View.renderPlansForDay('today');
                 View.renderPlansForDay('tomorrow');
             },
-            updateCarouselSlides: () => {
-                const len = APP_COLORS.length;
-                const currIdx = ((State.carouselIndex % len) + len) % len;
-                
-                const setupSlide = (elId, colorObj) => {
-                    const slide = Utils.$(elId);
-                    if (!slide) return;
-                    const { onPrimary } = Utils.getColorContrastInfo(colorObj.hex);
-                    slide.style.backgroundColor = colorObj.hex;
-                    slide.style.color = onPrimary;
-                    if (slide.querySelector('[data-role="sub"]')) slide.querySelector('[data-role="sub"]').textContent = colorObj.jp;
-                    if (slide.querySelector('[data-role="name"]')) slide.querySelector('[data-role="name"]').textContent = colorObj.name;
-                    if (slide.querySelector('[data-role="hex"]')) slide.querySelector('[data-role="hex"]').textContent = colorObj.hex;
-                };
 
-                setupSlide('cs-slide-prev', APP_COLORS[(currIdx - 1 + len) % len]);
-                setupSlide('cs-slide-curr', APP_COLORS[currIdx]);
-                setupSlide('cs-slide-next', APP_COLORS[(currIdx + 1) % len]);
+            updateCarouselSlides: () => {
+                const total = APP_COLORS.length;
+                const currIdx = ((State.carouselIndex % total) + total) % total;
+                const prevIdx = (currIdx - 1 + total) % total;
+                const nextIdx = (currIdx + 1) % total;
 
                 const currColor = APP_COLORS[currIdx];
-                const { onPrimary } = Utils.getColorContrastInfo(currColor.hex);
+                const currContrast = Utils.getColorContrastInfo(currColor.hex);
 
                 const fs = Utils.$('color-selector-fullscreen');
                 if (fs) {
                     fs.style.backgroundColor = currColor.hex;
-                    fs.style.color = onPrimary;
+                    fs.style.color = currContrast.onPrimary;
                 }
-                if (Utils.$('cs-counter')) Utils.$('cs-counter').textContent = `${currIdx + 1} / ${len}`;
-                
+                if (Utils.$('cs-counter')) {
+                    Utils.$('cs-counter').textContent = `${currIdx + 1} / ${total}`;
+                }
+
                 const applyBtn = Utils.$('cs-apply-btn');
                 if (applyBtn) {
-                    applyBtn.style.backgroundColor = onPrimary;
+                    applyBtn.style.backgroundColor = currContrast.onPrimary;
                     applyBtn.style.color = currColor.hex;
                 }
+
+                const bindSlide = (elId, colorObj) => {
+                    const el = Utils.$(elId);
+                    if (!el) return;
+                    const contrast = Utils.getColorContrastInfo(colorObj.hex);
+                    el.style.backgroundColor = colorObj.hex;
+                    el.style.color = contrast.onPrimary;
+                    const subEl = el.querySelector('[data-role="sub"]');
+                    const nameEl = el.querySelector('[data-role="name"]');
+                    const hexEl = el.querySelector('[data-role="hex"]');
+                    if (subEl) subEl.textContent = colorObj.jp;
+                    if (nameEl) nameEl.textContent = colorObj.name;
+                    if (hexEl) hexEl.textContent = colorObj.hex;
+                };
+
+                bindSlide('cs-slide-prev', APP_COLORS[prevIdx]);
+                bindSlide('cs-slide-curr', currColor);
+                bindSlide('cs-slide-next', APP_COLORS[nextIdx]);
+            }
+        };
+
+        /**
+         * ==========================================
+         * 6. Drum-Roll Time Picker
+         * ==========================================
+         */
+        const TimePicker = {
+            mode: 'input',
+            slotIndex: 0,
+            activeColumn: 'hour',
+            selectedHour: 18,
+            selectedMinute: 0,
+
+            buildWheel: (wheelId, count, columnKey, onSelect) => {
+                const wheel = Utils.$(wheelId);
+                if (!wheel) return;
+
+                const itemH = CONFIG.WHEEL_ITEM_HEIGHT;
+                const spacerH = itemH * 3;
+                let html = `<div style="height:${spacerH}px;"></div>`;
+                for (let i = 0; i < count; i++) {
+                    const label = columnKey === 'hour' ? String(i) : Utils.pad2(i);
+                    html += `<div data-idx="${i}" style="height:${itemH}px;" class="flex items-center justify-center snap-center cursor-pointer transition-all duration-75 text-[#192841]">${label}</div>`;
+                }
+                html += `<div style="height:${spacerH}px;"></div>`;
+                wheel.innerHTML = html;
+
+                const items = Array.from(wheel.querySelectorAll('[data-idx]'));
+
+                const updateVisuals = () => {
+                    const exactIdx = wheel.scrollTop / itemH;
+                    const nearest = Math.max(0, Math.min(count - 1, Math.round(exactIdx)));
+                    onSelect(nearest);
+
+                    items.forEach((el, idx) => {
+                        const dist = Math.abs(idx - exactIdx);
+                        if (dist < 0.5) {
+                            el.className = 'flex items-center justify-center snap-center cursor-pointer transition-all duration-75 text-[#192841] font-black text-2xl opacity-100';
+                        } else if (dist < 1.5) {
+                            el.className = 'flex items-center justify-center snap-center cursor-pointer transition-all duration-75 text-[#192841] font-bold text-base opacity-50';
+                        } else if (dist < 2.5) {
+                            el.className = 'flex items-center justify-center snap-center cursor-pointer transition-all duration-75 text-[#192841] font-medium text-sm opacity-25';
+                        } else {
+                            el.className = 'flex items-center justify-center snap-center cursor-pointer transition-all duration-75 text-[#192841] font-normal text-xs opacity-15';
+                        }
+                    });
+                };
+
+                wheel.onscroll = () => {
+                    TimePicker.activeColumn = columnKey;
+                    updateVisuals();
+                };
+
+                wheel._scrollToIndex = (idx, smooth = false) => {
+                    const clamped = Math.max(0, Math.min(count - 1, idx));
+                    wheel.scrollTo({ top: clamped * itemH, behavior: smooth ? 'smooth' : 'auto' });
+                    updateVisuals();
+                };
+
+                wheel._stepBy = (delta) => {
+                    const current = Math.round(wheel.scrollTop / itemH);
+                    wheel._scrollToIndex(current + delta, true);
+                };
+
+                // Click item to center & mouse drag support for desktop
+                let isDragging = false;
+                let startY = 0;
+                let startScrollTop = 0;
+                let moved = false;
+
+                wheel.onmousedown = (e) => {
+                    TimePicker.activeColumn = columnKey;
+                    isDragging = true;
+                    moved = false;
+                    startY = e.clientY;
+                    startScrollTop = wheel.scrollTop;
+                    wheel.style.scrollSnapType = 'none';
+                };
+
+                const onMouseMove = (e) => {
+                    if (!isDragging) return;
+                    const dy = e.clientY - startY;
+                    if (Math.abs(dy) > 3) moved = true;
+                    wheel.scrollTop = startScrollTop - dy;
+                };
+
+                const onMouseUp = () => {
+                    if (!isDragging) return;
+                    isDragging = false;
+                    wheel.style.scrollSnapType = 'y mandatory';
+                    const targetIdx = Math.round(wheel.scrollTop / itemH);
+                    wheel._scrollToIndex(targetIdx, true);
+                };
+
+                window.addEventListener('mousemove', onMouseMove);
+                window.addEventListener('mouseup', onMouseUp);
+
+                items.forEach((el, idx) => {
+                    el.onclick = () => {
+                        if (moved) return;
+                        TimePicker.activeColumn = columnKey;
+                        wheel._scrollToIndex(idx, true);
+                    };
+                });
+            },
+
+            open: (mode = 'input', slotIndex = 0) => {
+                TimePicker.mode = mode;
+                TimePicker.slotIndex = slotIndex;
+                TimePicker.activeColumn = 'hour';
+
+                const initialStr = mode === 'base'
+                    ? (State.draftBaseTimes[slotIndex] || CONFIG.DEFAULT_BASE_TIMES[slotIndex] || '18:00')
+                    : (State.inputTime || '18:00');
+                const parsed = Utils.parseTime(initialStr, 18, 0);
+                TimePicker.selectedHour = parsed.hour;
+                TimePicker.selectedMinute = parsed.minute;
+
+                const titleEl = Utils.$('time-picker-title');
+                if (titleEl) {
+                    titleEl.textContent = mode === 'base' ? `BASE TIME 0${slotIndex + 1}` : 'RETURN TIME';
+                }
+
+                TimePicker.buildWheel('tp-wheel-hour', 24, 'hour', (h) => { TimePicker.selectedHour = h; });
+                TimePicker.buildWheel('tp-wheel-minute', 60, 'minute', (m) => { TimePicker.selectedMinute = m; });
+
+                Controller.openBottomSheet('time-picker-sheet', 'time-picker-overlay');
+                requestAnimationFrame(() => {
+                    Utils.$('tp-wheel-hour')?._scrollToIndex?.(parsed.hour, false);
+                    Utils.$('tp-wheel-minute')?._scrollToIndex?.(parsed.minute, false);
+                });
+            },
+
+            confirm: () => {
+                const formatted = Utils.formatTime(TimePicker.selectedHour, TimePicker.selectedMinute);
+                if (TimePicker.mode === 'base') {
+                    State.draftBaseTimes[TimePicker.slotIndex] = formatted;
+                    View.renderBaseTimeSlots();
+                } else {
+                    Controller.setTime(formatted);
+                }
+                Controller.closeBottomSheet('time-picker-sheet', 'time-picker-overlay');
             }
         };
 
@@ -1093,9 +1285,24 @@
 
                 ['today', 'tomorrow'].forEach(dayKey => {
                     const colRef = collection(FirebaseManager.db, 'artifacts', appId, 'public', 'data', `family_${State.familyId}_${dayKey}`);
+                    let isInitialSnapshot = true;
                     const unsub = onSnapshot(colRef, (snapshot) => {
                         const updated = {};
                         snapshot.forEach(docSnap => { updated[docSnap.id] = docSnap.data(); });
+
+                        if (!isInitialSnapshot) {
+                            snapshot.docChanges().forEach(change => {
+                                if (change.type === 'added' || change.type === 'modified') {
+                                    const member = change.doc.id;
+                                    const data = change.doc.data();
+                                    if (member && member !== State.selectedMember) {
+                                        PushNotifier.notifyPlanRegistered(dayKey, member, data);
+                                    }
+                                }
+                            });
+                        }
+                        isInitialSnapshot = false;
+
                         State.plans[dayKey] = updated;
                         State.savePlansToLocal(dayKey);
                         View.renderPlansForDay(dayKey);
@@ -1245,13 +1452,17 @@
                 Controller.toggleAddMemberForm(false);
                 View.updatePreviewText();
                 View.renderAllPlans();
+                if (State.pushEnabled && PushNotifier.isSupported() && Notification.permission === 'default') {
+                    PushNotifier.requestPermission(true);
+                }
             },
             toggleAddMemberForm: (show) => {
                 View.toggleElement('btn-show-add-member', !show);
                 View.toggleElement('add-member-form', show);
-                if (show && Utils.$('new-member-name')) {
-                    Utils.$('new-member-name').value = '';
-                    Utils.$('new-member-name').focus();
+                const input = Utils.$('new-member-name');
+                if (input) {
+                    input.value = '';
+                    if (show) input.focus();
                 }
             },
             confirmAddMember: async () => {
@@ -1662,7 +1873,12 @@
             saveAndSync: Controller.saveAndSync,
             copyText: Controller.copyText,
             sendToLine: Controller.sendToLine,
-            updatePreview: View.updatePreviewText
+            updatePreview: View.updatePreviewText,
+            togglePushNotification: PushNotifier.toggle,
+            onPushBannerClick: () => {
+                PushNotifier.hideHeadsUpBanner();
+                Controller.switchTab(PushNotifier.pendingTargetTab || 'today');
+            }
         };
 
         const init = () => {
@@ -1670,6 +1886,7 @@
             State.loadPlansFromLocal();
 
             View.applyTheme(APP_COLORS[0].hex);
+            PushNotifier.updateBadgeUI();
             View.updateClock();
             setInterval(View.updateClock, 1000);
 
